@@ -23,3 +23,7 @@ New skills and fixes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), then 
 - Never include the game's own files, or tools that unpack or modify them.
 - Only share work you made, or work you have permission to share.
 - Mark what you tested in game and what you didn't.
+
+## License
+
+[MIT](LICENSE): anyone can use, change and share these skills. By sending a pull request you agree your contribution is shared under the same license.
