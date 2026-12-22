@@ -48,7 +48,7 @@ ON_ROAD = set("road_set road_delete road_give_way road_markings road_wear_set no
 
 def is_num(v): return isinstance(v, (int, float)) and not isinstance(v, bool)
 def hint(word, known):
-    near = [] if word in known else difflib.get_close_matches(str(word), [str(k) for k in known], 1, 0.7)
+    near = [] if isinstance(word, str) and word in known else difflib.get_close_matches(str(word), [str(k) for k in known], 1, 0.7)
     return ": did you mean '%s'?" % near[0] if near else ""
 
 
@@ -87,7 +87,7 @@ def check_site_table(rep, t):
         for i, l in enumerate(layers):
             if not isinstance(l, dict) or "material" not in l:
                 rep.err("[site] layers[%d] has no material" % i)
-            elif l["material"] not in MATERIALS | ALIASES:
+            elif not isinstance(l["material"], str) or l["material"] not in MATERIALS | ALIASES:
                 rep.err("[site] layers[%d]: no material called '%s'%s" % (i, l["material"], hint(l["material"], MATERIALS)))
     if "materials" in s:
         m = s["materials"]
@@ -146,14 +146,34 @@ def check_task(rep, where, r, seated, materials):
             rep.err("%s: machine = '%s', but the site seats %d %s" % (where, m, seated[base], base))
 
 
+ONE_WORD = ("kind", "name", "id", "mission", "material", "track", "machine", "species")     # never a list in the 42,744 rows we know
+
+
+def tidy(rep, rows, lines):
+    """Say which one-word fields are lists or tables, and return rows where they are text, so every check can look them up."""
+    odd, out = lambda v: isinstance(v, (list, dict)), []
+    for i, r in enumerate(rows):
+        if isinstance(r, dict):
+            r = dict(r); where = "%s (%s)" % ("line %d" % lines[i] if lines else "row %d" % i, r.get("tool"))
+            for k in ONE_WORD:
+                if odd(r.get(k)):
+                    r[k] = str(r[k]); rep.err("%s: %s must be one word or number, not a list or a table" % (where, k))
+            for k in ("also", "kinds"):
+                if isinstance(r.get(k), list) and any(odd(v) for v in r[k]):
+                    r[k] = [str(v) if odd(v) else v for v in r[k]]; rep.err("%s: %s must be a list of words" % (where, k))
+        out.append(r)
+    return out
+
+
 def check_recipe(rep, t, folder, bounds, lines):
     rows = t.get("recipe")
     if rows is None:
         return
     if not isinstance(rows, list):
         rep.err("recipe is not a list of rows"); return
+    rows = tidy(rep, rows, lines)
     site = t.get("site") if isinstance(t.get("site"), dict) else {}
-    materials = (set(site["materials"]) if isinstance(site.get("materials"), list) and site["materials"] else MATERIALS) | ALIASES
+    materials = ({m for m in site["materials"] if isinstance(m, str)} if isinstance(site.get("materials"), list) and site["materials"] else MATERIALS) | ALIASES
     tables = lambda k: len(t[k]) if isinstance(t.get(k), list) else int(k in t)
     seated = {m: tables(m) for m in MACHINES | set(GONE_MACHINES)}
     # what stands on the map and can take a spawn row; the station and the player always can

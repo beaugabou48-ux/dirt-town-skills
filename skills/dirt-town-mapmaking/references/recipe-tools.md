@@ -126,7 +126,7 @@ Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stoc
 | tool | use | fields |
 |---|---|---|
 | `site_set` | site settings; `kind` = weather, layers, field, water, bedding, shore, rim, stands, rocks… | kind, wetness, season, temperature_c, hour, thicknesses, densities, materials, moistures, text, on, seed, width, material, height, spacing, datum, bedded, dip_deg, strike_deg, vary, scale, octaves, thickness, depth, half_max, sink, half_min, file, count, sharpness, level, minutes |
-| `site_rect` | the site's playable rectangle (name only) | rect |
+| `site_rect` | the map's outline, two corners in metres: `rect = [x0, z0, x1, z1]`; it replaces the size in `[site]` | rect |
 | `delete` | removes a tree or rock by `kind` | z, x, kind |
 
 ## Defaults and limits read from the game's messages (not tested one by one)

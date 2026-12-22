@@ -2,7 +2,7 @@
 """Check a Dirt Town Workshop mod (format 2) before starting the game.
 
 The game refuses a mod at its FIRST error. This script lists the errors it knows all at once,
-using rules measured in game (build 0.2.0 8bc760ee0dcf, Steam branch staging3, Dec 2026).
+using rules measured in game (build 0.2.0 8bc760ee0dcf, the public build of Dec 2026).
 
   ERROR = the game would refuse the mod.
   warn  = the mod may load, but something looks wrong: a name that leads nowhere, a likely typo.
@@ -41,7 +41,7 @@ try:                                      # optional: the field names of every s
 except (OSError, ValueError, KeyError):
     KNOWN_KEYS, SURE_KEYS, SCHEMA = {}, set(), {}
 
-BUILD = "0.2.0 (8bc760ee0dcf), staging3"
+BUILD = "0.2.0 (8bc760ee0dcf)"
 
 # ---------------------------------------------------------------- rules measured in game
 # (section, field): (low, high, whole_number). Bounds are inclusive unless noted in LOW_EXCLUSIVE.
@@ -166,11 +166,17 @@ REFUSED_KEYS = {                              # keys the game refuses as unknown
     "engine_voice": {"release_s"},
 }
 MAX_ROWS = {"recovery": 16, "passenger_seat": 32, "lamp": 64, "light_bar": 16, "seat": 1, "driver": 1,
-            "hitch": 1, "jaw": 1, "belt": 2, "intake": 4, "shaker": 4, "panel": 4}
+            "hitch": 1, "engine": 1, "pump": 1, "container": 1, "tailgate": 1, "jaw": 1, "belt": 2, "intake": 4, "shaker": 4, "panel": 4}
 MAX_BOXES_PER_BODY = 64
 MAX_CONTROLS = 32
 TOW_KINDS = ("trailer", "bale_trailer", "forward_station", "wheeled_crusher", "screener")
 MESH_MAX = 16 * 1024 * 1024
+KB, MB = 1024, 1024 * 1024
+FILE_MAX = {"mod.toml": 64 * KB, "item": 256 * KB, "script": 64 * KB, "coarse": 8 * MB, "walk": MB, "rig": MB, "wav": 4 * MB}
+MOD_MAX, VOICES_MAX, VOICE_FILES_MAX = 256 * MB, 16 * MB, 64
+WAV_HZ, WAV_S = (8000, 96000), (0.05, 60)
+GUIDE = "(from the developers' mod guide; we have not measured it)"
+GOOD_ID = re.compile(r"[a-z][a-z0-9_]{0,31}")
 
 ITEM_KEYS = ("name scripts tune model body joint plane ram steer roll_spring track_pair wheels axle bogie seat "
              "passenger_seat winch deck bracket coupler hooks s_pins tow_eye bucket catch control panel filter "
@@ -182,7 +188,7 @@ MOD_KEYS = {"format", "needs_build", "id", "name", "author", "version", "item", 
 STOCK_IDS = set(("bale_trailer bandvagn breaker compactor dirtbike dozer excavator feeder flatrack flipper "
                  "forward_station hauler hooklift large_loader loader_planing_bucket loader_rock_bucket "
                  "medium_loader pipe pipe_small planing_bucket rock_bucket rock_claw screener snowmobile tipper "
-                 "tipping_trailer truck wheeled_crusher").split())
+                 "trailer truck wheeled_crusher").split())   # the kinds, not the file names: the stock trailer's is `trailer`
 PLAIN_NAME = re.compile(r"^[^\\/:*?\"<>|]+$")
 
 
@@ -205,11 +211,55 @@ class Report:
         self.warnings.append("%s: %s" % (where, msg))
 
 
+def check_id(rep, what, v):
+    """Mod and item ids: the game's own words are 'must start with a letter a-z', 'must hold only a-z, 0-9 and _'."""
+    if not GOOD_ID.fullmatch(v):
+        rep.err("mod.toml", "%s '%s' must be 1 to 32 characters, start with a letter a-z and hold only a-z, 0-9 and _" % (what, v))
+    if re.search(r"_\d+$", v):
+        rep.err("mod.toml", "%s '%s' ends in _ and digits, which the game keeps for a second machine of a kind" % (what, v))
+
+
+def check_size(rep, folder, fn, kind):
+    n, most = os.path.getsize(os.path.join(folder, fn)), FILE_MAX[kind]
+    if n > most:
+        rep.err(fn, "is %d KB: at most %d KB" % (-(-n // KB), most // KB))
+
+
 def rows(item, key):
     v = item.get(key)
     if v is None:
         return []
     return v if isinstance(v, list) else [v]
+
+
+NAME_FIELDS = set("name body joint parent child part engine seat loop pump node onto".split())
+NAME_LISTS = {"axles", "controls", "parts"}
+
+
+def tidy(rep, f, item):
+    """Say which names are lists or tables, and return a copy where they are text, so every check can look names up."""
+    odd = lambda v: isinstance(v, (list, dict))
+
+    def one(sec, row, is_array):
+        if not isinstance(row, dict):
+            return row
+        row = dict(row)
+        for k, v in row.items():
+            if k in NAME_FIELDS and odd(v):
+                row[k] = str(v); rep.err(f, "%s %s must be one name, in quotes" % ("[[%s]]" % sec if is_array else "[%s]" % sec, k))
+            elif k in NAME_LISTS and isinstance(v, list) and any(odd(x) for x in v):
+                row[k] = [str(x) if odd(x) else x for x in v]
+                rep.err(f, "%s %s must be a list of names, in quotes" % (label(sec, row, is_array), k))
+            elif k == "axes" and sec == "joint" and not isinstance(v, list):
+                row[k] = []; rep.err(f, "%s axes must be a list of tables" % label(sec, row, is_array))
+        return row
+
+    out = {}
+    for sec, v in item.items():
+        out[sec] = [one(sec, r, True) for r in v] if isinstance(v, list) else one(sec, v, False)
+    if "tune" in out and not isinstance(out["tune"], dict):
+        out["tune"] = {}; rep.err(f, "[tune] must be a table of named numbers")
+    return out
 
 
 def label(section, row, is_array):
@@ -388,6 +438,9 @@ def check_item(rep, folder, f, item):
                 if not any(isinstance(r, dict) and r.get("joint") == jack and r.get("pump") in ("hand", "outlets")
                            for r in rows(item, "ram")):
                     rep.err(f, "[tow_eye] jack '%s' has no [[ram]] with pump = \"hand\" or \"outlets\"" % jack)
+        eye = te.get("eye")
+        if isinstance(eye, list) and len(eye) == 3 and is_num(eye[2]) and eye[2] <= 0:
+            rep.warn(f, "[tow_eye] eye z = %s: the eye stands ahead of the axle line, so z is over 0 %s" % (fmt(eye[2]), GUIDE))
         for a in rows(item, "axle"):
             if isinstance(a, dict) and a.get("mount") == "strut":
                 rep.err(f, "[[axle]] '%s' is strut-mounted beside [tow_eye]: use mount = \"tyre\"" % a.get("name", "?"))
@@ -406,6 +459,8 @@ def check_item(rep, folder, f, item):
                 rep.err(f, "[model] %s '%s' is missing from the mod folder" % (k, v))
             elif k == "file" and os.path.getsize(p) > MESH_MAX:
                 rep.err(f, "[model] file '%s' is %.1f MiB: at most 16 MiB" % (v, os.path.getsize(p) / 2**20))
+            elif k != "file":
+                check_size(rep, folder, v, k)
     scripts = item.get("scripts")
     if isinstance(scripts, dict):
         for k in ("step", "render", "cab"):
@@ -416,6 +471,8 @@ def check_item(rep, folder, f, item):
                 rep.err(f, "[scripts] %s '%s' must be a plain .luau file name in the mod's folder" % (k, v))
             elif not os.path.isfile(os.path.join(folder, v)):
                 rep.err(f, "[scripts] %s '%s' is missing from the mod folder" % (k, v))
+            else:
+                check_size(rep, folder, v, "script")
         if "cab" in scripts and "seat" not in item:
             rep.warn(f, "[scripts] cab on an item with no seat never runs")
     for e in rows(item, "engine"):
@@ -423,6 +480,15 @@ def check_item(rep, folder, f, item):
             rep.err(f, "[[engine]] '%s' has neither a seat nor a run: nothing would start it" % e.get("name", "?"))
         if isinstance(e, dict) and "seat" in e and "run" in e:
             rep.err(f, "[[engine]] '%s' has both a seat and a run: use one" % e.get("name", "?"))
+    engines = {e["name"]: e for e in rows(item, "engine") if isinstance(e, dict) and isinstance(e.get("name"), str)}
+    for w in rows(item, "wheel_drive"):
+        if isinstance(w, dict) and is_num(w.get("stall_rpm")) and w["stall_rpm"] != 0 and isinstance(w.get("engine"), str):
+            e = engines.get(w["engine"], {}); lo, hi = e.get("idle_rpm"), e.get("rated_rpm")
+            if is_num(lo) and is_num(hi) and not lo <= w["stall_rpm"] <= hi:
+                rep.err(f, "%s stall_rpm = %s is outside its engine's idle_rpm %s to rated_rpm %s (or 0)" % (
+                    label("wheel_drive", w, True), fmt(w["stall_rpm"]), fmt(lo), fmt(hi)))
+    if len(rows(item, "body")) > 33:
+        rep.warn(f, "%d [[body]] rows: at most 33 %s" % (len(rows(item, "body")), GUIDE))
     if not (isinstance(scripts, dict) and "step" in scripts):
         for s in ("belt", "intake", "shaker", "jaw"):
             if s in item:
@@ -547,7 +613,7 @@ def check_plant(rep, folder, f, item):
         for i, s in enumerate(segs):
             if not isinstance(s, dict) or "node" not in s:
                 rep.err(rf, "[[%s_segment]] %d node is missing" % (lname, i + 1)); break
-            if s["node"] in loop.get("parts", []):
+            if isinstance(loop.get("parts"), list) and s["node"] in loop["parts"]:
                 rep.err(rf, "[[%s_segment]] %d names part '%s', which the loop names already" % (lname, i + 1, s["node"])); break
     return rig
 
@@ -781,7 +847,7 @@ def check_shape(rep, folder, f, item):
     for r in rows(item, "ram"):
         if isinstance(r, dict):
             jn = r.get("joint"); kind = "articulation" if isinstance(jn, str) and "." in jn else joints.get(jn, {}).get("kind")
-            if kind in ("hinge", "articulation") and "rate_deg" not in r:
+            if kind in ("hinge", "articulation") and "rate_deg" not in r and r.get("pump") != "hand":   # hand rams: said above
                 rep.err(f, "%s rate_deg is missing" % label("ram", r, True))
             if kind == "slider" and "rate" not in r:      # seen on every slider's ram that loads, not tried without
                 rep.warn(f, "%s has no rate: a slider's ram states its speed in m/s" % label("ram", r, True))
@@ -999,15 +1065,25 @@ def check_scripts(rep, folder, f, item, siblings, seen):
 
 
 def check_wavs(rep, folder):
-    for fn in os.listdir(folder):
-        if not fn.lower().endswith(".wav"):
-            continue
+    wavs = [fn for fn in sorted(os.listdir(folder)) if fn.lower().endswith(".wav") and os.path.isfile(os.path.join(folder, fn))]
+    if len(wavs) > VOICE_FILES_MAX or sum(os.path.getsize(os.path.join(folder, fn)) for fn in wavs) > VOICES_MAX:
+        rep.warn("mod.toml", "%d voice files, %.1f MB: an item holds at most %d files and %d MB together" % (
+            len(wavs), sum(os.path.getsize(os.path.join(folder, fn)) for fn in wavs) / MB, VOICE_FILES_MAX, VOICES_MAX // MB))
+    for fn in wavs:
+        check_size(rep, folder, fn, "wav")
         if not 5 <= len(fn.encode("utf-8")) <= 64:
             rep.warn(fn, "voice file names are 5 to 64 bytes")
         try:
             with wave.open(os.path.join(folder, fn)) as w:
                 if w.getsampwidth() != 2:
                     rep.err(fn, "only 16-bit PCM .wav is read (this one is %d-bit)" % (8 * w.getsampwidth()))
+                if w.getnchannels() != 1:
+                    rep.err(fn, "%d channels: a mod's sound is mono" % w.getnchannels())
+                hz = w.getframerate()
+                if not WAV_HZ[0] <= hz <= WAV_HZ[1]:
+                    rep.err(fn, "sample rate %d Hz is outside %d..%d" % (hz, *WAV_HZ))
+                elif not WAV_S[0] <= w.getnframes() / hz <= WAV_S[1]:
+                    rep.err(fn, "is %.2f s long: %g to %g s" % (w.getnframes() / hz, *WAV_S))
         except (wave.Error, EOFError) as e:
             rep.err(fn, "not a plain PCM .wav (%s)" % e)
 
@@ -1031,8 +1107,8 @@ def check_mod(folder):
     mid = mod.get("id")
     if not isinstance(mid, str) or not mid:
         rep.err("mod.toml", "id is missing")
-    elif re.search(r"_\d+$", mid):
-        rep.err("mod.toml", "id '%s' ends in _ and digits, which the game keeps for a second machine of a kind" % mid)
+    else:
+        check_id(rep, "id", mid)
     name = mod.get("name")
     if not isinstance(name, str) or not 1 <= len(name.encode("utf-8")) <= 64:
         rep.err("mod.toml", "name must be 1 to 64 bytes")
@@ -1063,8 +1139,7 @@ def check_mod(folder):
         seen.add(iid)
         if iid in STOCK_IDS:
             rep.err("mod.toml", "item id '%s' is the game's own" % iid)
-        if re.search(r"_\d+$", iid):
-            rep.err("mod.toml", "item id '%s' ends in _ and digits" % iid)
+        check_id(rep, "item id", iid)
         if not (PLAIN_NAME.match(ifile) and ifile.endswith(".toml") and ifile not in ("mod.toml", "workshop.toml")):
             rep.err("mod.toml", "[[item]] file '%s' must be a plain .toml file name in the mod's folder" % ifile); continue
         p = os.path.join(folder, ifile)
@@ -1074,12 +1149,23 @@ def check_mod(folder):
             item = tomllib.load(open(p, "rb"))
         except tomllib.TOMLDecodeError as e:
             rep.err(ifile, "is not valid TOML: %s" % e); continue
+        check_size(rep, folder, ifile, "item")
+        item = tidy(rep, ifile, item)
         check_item(rep, folder, ifile, item)
         read.append((ifile, item))
     scripts_seen = set()
     for ifile, item in read:
         check_scripts(rep, folder, ifile, item, [i for _, i in read], scripts_seen)
     check_wavs(rep, folder)
+    check_size(rep, folder, "mod.toml", "mod.toml")
+    if len(items) > 32:
+        rep.warn("mod.toml", "%d [[item]] rows: at most 32 %s" % (len(items), GUIDE))
+    for d in sorted(os.listdir(folder)):
+        if os.path.isdir(os.path.join(folder, d)):
+            rep.warn("mod.toml", "the folder holds a subfolder, '%s': a mod is one flat folder %s" % (d, GUIDE))
+    total = sum(os.path.getsize(os.path.join(at, fn)) for at, _, fns in os.walk(folder) for fn in fns)
+    if total > MOD_MAX:
+        rep.err("mod.toml", "the mod is %.0f MB: at most %d MB" % (total / MB, MOD_MAX // MB))
     return rep
 
 
@@ -1096,7 +1182,12 @@ def main(argv):
     bad = 0
     print("Dirt Town mod check, rules from build %s\n" % BUILD)
     for folder in folders:
-        rep = check_mod(folder)
+        try:
+            rep = check_mod(folder)
+        except Exception as e:      # one odd file must not stop the other mods from being checked
+            rep = Report(os.path.basename(os.path.abspath(folder)))
+            rep.err("check_mod.py", "stopped on this mod (%s: %s). Something in it has a shape we did not foresee: "
+                                    "please report it, and read the game's log" % (type(e).__name__, e))
         state = "ERRORS" if rep.errors else ("ok, with warnings" if rep.warnings else "ok")
         print("%s: %s" % (rep.mod, state))
         for e in rep.errors:
@@ -1107,7 +1198,7 @@ def main(argv):
     if len(folders) > 1:
         print("\n%d mod(s) checked, %d with errors." % (len(folders), bad))
     if bad:
-        print("The game stops at the first error. Fix them all, then restart it and read dirttown.log.")
+        print("The game stops at the first error. Fix them all, then reload the mods from the main menu and read dirttown.log.")
     return 1 if bad else 0
 
 

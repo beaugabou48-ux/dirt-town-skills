@@ -3,17 +3,18 @@
 Evidence:
 - **G** = tested in game and read in `dirttown.log`.
 - **X** = read from `dirttown.exe` messages.
+- **D** = from the developers' mod guide, as reported by jbeck1563 on GitHub. We haven't read that guide ourselves.
 - **S** = the game's own data files.
 
-Build: **0.2.0 (8bc760ee0dcf), Steam branch staging3, 21 Dec 2026**. Field rules change between builds, so recheck after each update.
+Build: **0.2.0 (8bc760ee0dcf)**, measured on 21 and 22 Dec 2026. It was first on the staging3 branch and is now the public build (Steam build 27535554). Field rules change between builds, so recheck after each update.
 
 ## Rules for the author
 
 - Make native **format-2 Workshop mods** only. No external loaders, and never override stock files or textures: a mod must stand on its own.
 - Publish only your own work. The game removes copies of someone else's mod (X). Never copy or convert a third-party model.
-- Mods load at game start (G). The Mods page also has a **reload** button that reads the folder again (X, not tested yet). To be sure, quit, restart, and read the log.
-- **Before each restart, run `scripts/check_mod.py <mod folder>`** (Python 3.11+). It lists the errors it knows, all at once, using the ranges below. On 200 mods broken at random it caught 146 of the 158 the game refused (92%), with no false alarm. The 12 it missed were added since.
-- The game refuses a mod at its **first** error and says why, often with the allowed range (G), for example: `mod: refused …\mods\x: item.toml: [wheels] radius = 5 is outside 0.05..3`. Fix one line, restart, and repeat. No offline checker knows every rule, so the log is the truth.
+- Mods load at game start, and again at the **main menu** (G: `main menu: mods read again` in the log, with a mod refused and then loaded in one run). After a change, leave the site to the main menu, open MODS, press **reload**, and read the log. Mods are never read while a site is open (D). Restart if in doubt.
+- **Before each reload, run `scripts/check_mod.py <mod folder>`** (Python 3.11+). It lists the errors it knows, all at once, using the ranges below. On 200 mods broken at random it caught 146 of the 158 the game refused (92%), with no false alarm. The 12 it missed were added since.
+- The game refuses a mod at its **first** error and says why, often with the allowed range (G), for example: `mod: refused …\mods\x: item.toml: [wheels] radius = 5 is outside 0.05..3`. Fix one line, reload, and repeat. No offline checker knows every rule, so the log is the truth.
 
 ## Folder and mod.toml
 
@@ -37,12 +38,14 @@ file = "mtb.toml"
 - `version` is a whole number from 0 to 2147483647.
 - Unknown keys are refused.
 - **Unknown keys are refused in item files and `rig.toml` too**, in every section and inside its tables. One typo refuses the mod.
-- **`id` must not end in `_` + digits** (`kind_2` is reserved for a second machine of a kind).
+- **Mod and item ids** are 1 to 32 characters, start with a letter a-z and hold only `a-z`, `0-9` and `_` (X). They must not end in `_` + digits, because `kind_2` is the second machine of a kind (G).
 
 Files:
-- One item TOML per `[[item]]`, plus its `.mesh`, an optional `rig.toml`, and an optional `<item id>.jpg` (420×420) for the station and Workshop picture.
+- One item TOML per `[[item]]`, plus its `.mesh` and an optional `rig.toml`, all in one flat folder with no subfolders (D). At most 32 items (D).
+- **No pictures to make.** The game draws each item itself, for the station and the Workshop. It did so even for our items that had an `<item id>.jpg` beside them (G), and that file is ignored (D). The Workshop thumbnail is the picture of the first `[[item]]` (D), so put the one you want shown first.
 - Scripts are plain `.luau` files in the mod folder.
-- Sounds are `.wav`, **16-bit PCM**, with names of 5 to 64 bytes (X).
+- Sounds are `.wav`, **16-bit PCM, mono**, with names of 5 to 64 bytes (X), 8000 to 96000 Hz (X, D) and 0.05 to 60 s (D).
+- **Size limits** (D; the same numbers stand in the program): `mod.toml` 64 KB, item file 256 KB, script 64 KB, `.mesh` 16 MB, `.coarse` 8 MB, walk and rig files 1 MB, a `.wav` 4 MB, an item's sounds 64 files and 16 MB, the whole mod 256 MB.
 
 Publishing:
 - **`workshop.toml`** is written by the game at publish (`item = <workshop id>`, `version`, `hash`). It links the folder to its Workshop item.
@@ -51,8 +54,8 @@ Publishing:
 - **Branches and previews (X):**
   - Updating a mod from a test branch (staging, playtest) also sends it to players on the default branch, and it breaks for them if it uses features their build lacks.
   - Use **Publish preview** instead. It creates a separate Workshop item that only players on that build or newer can use; on older builds it stays inactive.
-  - The game writes `needs_build` into `mod.toml` for a preview. Remove it before a normal publish.
-- Log success lines: `mod: loaded '<id>'` and `station: lists mod item '<id>' as a vehicle` (or `as a trailer`) (G).
+  - The game adds `needs_build` to the **uploaded** `mod.toml` of a preview, and leaves your folder alone (D). Never write it in your own `mod.toml`: the preview is then refused (X). In a preview you downloaded it is normal.
+- Log success lines: `mod: loaded '<id>'` and `station: lists mod item '<id>' as a vehicle` (or `as a trailer`, `as an attachment`) (G).
 
 ## Sections an item reads (X)
 
@@ -100,6 +103,8 @@ Pairing rules (G):
 - `[[ram]]` takes `relief` or `force`, not both.
 - `float_damping` needs `float_carry`.
 - `own_flow` is true or false.
+- A ram's speed is `rate` (m/s) on a slider and `rate_deg` on a hinge, a gimbal or an articulation axis. A hand ram follows the same rule (D).
+- `[[wheel_drive]] stall_rpm` is 0, or between its engine's `idle_rpm` and `rated_rpm` (X).
 - An `[[engine]]` has a `seat` **or** a `run` signal, not both, and one of the two is required. With no drive it states no `power` (X).
   - A trailer without a seat loads with `run = "<control>.value"`, a panel's toggle (G: loads, not run in play yet).
   - A `[[seat]]` needs an `[[engine]]`, not the other way round.
@@ -115,7 +120,8 @@ Pairing rules (G):
 | `[[control]]` on a channel | 32 |
 | `[[seat]]` | **1** |
 | `[[passenger_seat]]` | 32 |
-| `[[hitch]]` | 1 (X) |
+| `[[hitch]]`, `[[engine]]`, `[[pump]]`, `[[container]]`, `[[tailgate]]` | 1 of each (X) |
+| `[[body]]` | 33 (D) |
 | `[[jaw]]` | 1 (X) |
 
 **Space:** coordinates stay within ±20 m. A shape more than 100 m from its body's origin is refused (X). The mesh file is at most 16 MiB.
@@ -135,12 +141,11 @@ Stock `dirtbike.toml` and `snowmobile.toml` are dedicated tables driven by the g
 ## Placement limits of mod items (G)
 
 - A mod item appears on the station as a vehicle, a trailer, or a `[hooks]` attachment (which needs `bar`). Site recipes and the editor cannot place mod items.
-- A mod item with no `.jpg` gets a station picture made by the game (G).
 - **One of each mod item per site.** Ship repeated pieces under different ids.
 - Water-passing pipes are hard-coded to stock `pipe` / `pipe_small`.
 - `[[recovery]] drawn = false` hides the ring, but chains still hook to it.
 
-## Trailers: `[tow_eye]` (staging3, G)
+## Trailers: `[tow_eye]` (G)
 
 **`[drawbar]` was removed in 8bc760ee0dcf.** Old trailer mods are refused ("[drawbar] was replaced by [tow_eye]") until they are converted.
 
@@ -148,7 +153,7 @@ A trailer:
 - has no `[[seat]]`, because the tow vehicle simulates it while coupled;
 - has no `[[track_pair]]`;
 - stands on **one axle line**: one `[[axle]]` or a `[[bogie]]` of two, with no oscillating or strut mount;
-- has its frame origin on the ground under the middle of that line, with hubs at tyre radius within 1 mm, and the eye ahead of it;
+- has its frame origin on the ground under the middle of that line, with hubs at tyre radius within 1 mm, and the eye ahead of it (its `z` over 0, D);
 - puts `brake_torque` in `[wheels]`.
 
 The eye height must suit the tow vehicle's pin (X):
@@ -193,7 +198,7 @@ name = "jack_ram"
 joint = "jack_slide"
 pump = "hand"           # hand: a screw on a closed column. No force, valve, float or brake.
 ask = "jack.value"
-rate = 0.1              # required for a hand ram
+rate = 0.1              # required for a hand ram on a slider, in m/s (rate_deg on a hinge or a gimbal axis)
 
 [[control]]
 name = "jack"

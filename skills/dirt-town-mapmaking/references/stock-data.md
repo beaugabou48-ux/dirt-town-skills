@@ -4,7 +4,7 @@ Values seen in the game's own files. Never edit, repack or redistribute stock fi
 
 ## Build seen
 
-- `Dirt Town 0.2.0 (8bc760ee0dcf)`, Steam branch **staging3**, December 2026. Values can change with any update, so recheck them against the game's log and behaviour.
+- `Dirt Town 0.2.0 (8bc760ee0dcf)`, December 2026: first on Steam's staging3 branch, now the **public** build (Steam build 27535554). Values can change with any update, so recheck them against the game's log and behaviour.
 - The version text doesn't pin the files: two builds with the same version string can differ.
 
 ## What the game ships
@@ -75,7 +75,7 @@ Other values:
   | compactor | 140000 |
 
 - Starting kit: binder, tow_eye, winch. Demo fleet: dozer, forward_station, hauler, large_bucket, large_loader, loader_planing_bucket, truck.
-- Present in `machines/` but **not** in the ship list: `bandvagn` (articulated tracked carrier, 4 rear seats), `snowmobile`, `flipper`, `flatrack`, `bale_trailer`, `tipping_trailer`, `medium_loader`. They may be upcoming; don't promise them to players.
+- Present in `machines/` but **not** in the ship list: `bandvagn` (articulated tracked carrier, 4 rear seats), `snowmobile`, `flipper`, `flatrack`, `bale_trailer`, `tipping_trailer`, `medium_loader`. They may be upcoming; don't promise them to players. These are file names: the machine in `tipping_trailer.toml` is called `trailer`, so a mod may use the id `tipping_trailer`, as the developers' example does (reported on GitHub).
 - `tractor` has no file at all in this build. A map that places one gets "not in this build; left out" in the log.
 
 ## Vegetation, trees, props (S)

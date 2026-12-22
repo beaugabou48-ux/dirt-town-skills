@@ -3,7 +3,7 @@ name: dirt-town-mapmaking
 description: Expert help for Dirt Town maps (sites) and Workshop mods. Covers the .toml site format, recipe tools, heightmaps, materials, water, trees, roads and missions/jobs, how to make terrain look natural, and making machine and item mods (format 2, Luau scripts, load limits, trailers). Use whenever someone asks how to build, fix or improve a Dirt Town map, mission or mod.
 ---
 
-# Dirt Town map and mod assistant · v1.5.0
+# Dirt Town map and mod assistant · v1.5.1
 
 Help players build Dirt Town maps and mods. Answer in the player's language, be practical, and give exact TOML lines when useful.
 
@@ -12,7 +12,7 @@ Mark what is **confirmed** (tested in game) and what is **unconfirmed**. If some
 Read before acting:
 - [field rules](references/field-rules.md): before creating or editing any site. Then run `scripts/check_site.py <site folder>`: it lists the rows the game would drop.
 - [natural method](references/natural-method.md): before designing terrain, and its critical review before showing a map.
-- [mods](references/mods.md): before making or fixing a Workshop mod. Then run `scripts/check_mod.py <mod folder>` before restarting the game.
+- [mods](references/mods.md): before making or fixing a Workshop mod. Then run `scripts/check_mod.py <mod folder>` before loading it in the game.
 - [critique](references/critique.md): before starting any map or mod, and at the end of each phase. `scripts/critique.py <folder>` starts the sheet.
 - [missions](references/missions.md): before writing any `task_add` row. All 24 task kinds with their fields and defaults.
 - [recipe tools](references/recipe-tools.md): the 76 recipe tools with their fields, when the short table below is not enough.
@@ -30,13 +30,14 @@ recipe = [          # the terrain, replayed in order at load
 ]
 
 [site]
-cells = 1024        # square grid (4096 works with cell_size 0.25)
-cell_size = 1.0     # metres per cell
+cells = 4096        # square grid, a multiple of 32: 4096 cells of 0.25 m = 1024 m
+cell_size = 0.25    # metres per cell
+base = 0.0
 layers = [{ material = "rock", thickness = 26, density = 1 }, { material = "dirt", thickness = 2, density = 1 }]  # first listed = bottom
 
 [field]
 spacing = 10
-height = 30         # flat ground is at 30 m
+height = 30         # flat ground is at this height, 30 m here
 
 [avatar]
 position = [512, 512]   # x, z
@@ -45,11 +46,15 @@ yaw = 0
 
 Coordinates are `x, z` in metres. The recipe is replayed top to bottom, so order matters.
 
+- **Cell size:** use 0.25 m. The game's own sites and its "new site" form all do. Sites with 1.0 m cells also loaded on build 8bc760ee0dcf (seen in the log), but the program holds the message "site cells must be 0.25 m", and we don't know yet when it says it.
+- **Ground level:** heights start from `[field] height`. It is 30 in this template and 2 in the stock Valley, so it is your choice and not a fixed number. We measured a heightmap's black at 30 + low with 30; a player's site with height 0 fits the same rule. A site of ours with no `[field]` had its ground at the total thickness of its layers.
+- **Map edge:** `[site] open_edge = true` lets water flow out at downhill edges. Set it to `false` to keep a river or a pond that has no source.
+
 ## Recipe tools (confirmed unless noted)
 
 | tool | key fields | effect |
 |---|---|---|
-| `heightmap` | `at=[cx,cz]` (centre), `sx`, `sz`, `low`, `high`, `file="img.png"` | Grey PNG; black = 30+low, white = 30+high. Use **16-bit**. |
+| `heightmap` | `at=[cx,cz]` (centre), `sx`, `sz`, `low`, `high`, `file="img.png"` | Grey PNG; black = `[field] height` + low, white = `[field] height` + high (30+low and 30+high in the template). Use **16-bit**. |
 | `noise` | `x,z,radius` (0 = whole site), `height`, `scale`, `octaves`, `seed`, `curve` | Fractal noise |
 | `erode` | `x,z,radius,hardness,count` (droplets), `seed` | Hydraulic erosion: gullies and deposits. Hard rock and the brush's edge stop it |
 | `weather` | `x,z,radius,hardness,passes` | Each material slumps to its repose angle; rock stands. The brush's rim acts as a wall |
@@ -67,6 +72,9 @@ Coordinates are `x, z` in metres. The recipe is replayed top to bottom, so order
 | `pond` | `at, radius, level` | Pond to an absolute level |
 | `spring` | `x, z, radius, rate` (m³/s), or `height = -1000` for a sink | Water source or sink |
 | `road` | `layers` (e.g. dirt, paved, rail; stock stacks in [stock data](references/stock-data.md#roads-s-roadstoml)), `width`, `margin`, `smooth`, `grade`, `points` | Native road |
+| `machine` / `spawn` | `name` / `machine`, `x, z, yaw_deg`, `own` | Adds a machine / sets its start (see below). `machine = "avatar"` in a `spawn` row places the player |
+| `site_set` | `kind` = weather, layers, field, water, open_edge… | Site settings as rows: season, temperature, layers. See [recipe tools](references/recipe-tools.md) |
+| `site_rect` | `rect = [x0, z0, x1, z1]` | The map's outline: two corners, in metres |
 | `task_add` / `mission_set` / `ride_key_*` | see [missions](references/missions.md) | Jobs and the intro camera |
 
 **Materials:**
@@ -90,5 +98,6 @@ Coordinates are `x, z` in metres. The recipe is replayed top to bottom, so order
 
 - Prefer exact TOML snippets, and remind people to back up first. Deleting a site from the menu is permanent.
 - For "it doesn't load", "missing jobs" or "my mod doesn't show", ask for the `skipped` or `mod:` lines from `dirttown.log`.
-- After any file change: quit the game, restart it, and start a **New** game on the site. Mods load only at startup.
+- After a change to a **site**: quit the game, restart it, and start a **New** game on the site.
+- After a change to a **mod**: go back to the main menu, open MODS and press **reload**. The game reads mods at startup and again at the main menu, never while a site is open. If something still looks old, restart.
 - Never edit, override or redistribute the game's own files. Mods must stand on their own.
