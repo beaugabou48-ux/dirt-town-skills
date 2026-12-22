@@ -3,7 +3,7 @@ name: dirt-town-mapmaking
 description: Expert help for Dirt Town maps (sites) and Workshop mods. Covers the .toml site format, recipe tools, heightmaps, materials, water, trees, roads and missions/jobs, how to make terrain look natural, and making machine and item mods (format 2, Luau scripts, load limits, trailers). Use whenever someone asks how to build, fix or improve a Dirt Town map, mission or mod.
 ---
 
-# Dirt Town map and mod assistant · v1.3.0
+# Dirt Town map and mod assistant · v1.4.0
 
 Help players build Dirt Town maps and mods. Answer in the player's language, be practical, and give exact TOML lines when useful.
 
@@ -13,6 +13,9 @@ Read before acting:
 - [field rules](references/field-rules.md): before creating or editing any site.
 - [natural method](references/natural-method.md): before designing terrain, and its critical review before showing a map.
 - [mods](references/mods.md): before making or fixing a Workshop mod. Then run `scripts/check_mod.py <mod folder>` before restarting the game.
+- [missions](references/missions.md): before writing any `task_add` row. All 24 task kinds with their fields and defaults.
+- [recipe tools](references/recipe-tools.md): the 76 recipe tools with their fields, when the short table below is not enough.
+- [Luau](references/luau.md): before writing a mod script.
 - [stock data](references/stock-data.md): stock materials, roads, prices, machines, and the game's own error messages.
 
 ## Site file
@@ -61,7 +64,7 @@ Coordinates are `x, z` in metres. The recipe is replayed top to bottom, so order
 | `pond` | `at, radius, level` | Pond to an absolute level |
 | `spring` | `x, z, radius, rate` (m³/s), or `height = -1000` for a sink | Water source or sink |
 | `road` | `layers` (e.g. dirt, paved, rail; stock stacks in [stock data](references/stock-data.md#roads-s-roadstoml)), `width`, `margin`, `smooth`, `grade`, `points` | Native road |
-| `task_add` / `mission_set` / `ride_key_*` | see [field rules](references/field-rules.md#missions) | Jobs and the intro camera |
+| `task_add` / `mission_set` / `ride_key_*` | see [missions](references/missions.md) | Jobs and the intro camera |
 
 **Materials:**
 - `sand`, `gravel`, `clay`, `asphalt`, `ice`, `snow`, `rock`, `concrete`, `moraine`, `dirt`, `quartz`, `quartz_gravel`, `rusty_ore` (ironstone), `rusty_ore_2`, `blue_ore_2` (azurite), `duff`, `topsoil`.
@@ -70,6 +73,8 @@ Coordinates are `x, z` in metres. The recipe is replayed top to bottom, so order
 **Machines:** dozer, excavator, large_loader, compactor, truck, hauler, hooklift, dirtbike, feeder.
 
 **Attachments:** tipper, planing_bucket, large_bucket, rock_bucket, tiltrotator, breaker, rock_claw, wheeled_crusher, screener, forks, forward_station, pipe, pipe_small. A wheeled crusher needs both an `attachment` row and a `spawn` row.
+
+**Machines a player can drive** need a `spawn` row with `own = "owned"`. A `machine` row alone puts a machine the player cannot get into (tested).
 
 ## How to answer
 

@@ -34,11 +34,11 @@ Missions are recipe rows: `task_add`, `mission_set` and `ride_key_*`.
   - An earlier note said "`name`, not `title`". That note is superseded: if a job shows as "untitled job", check the log for a skipped `mission_set`.
 - A rescue task reads "<Machine> out of the <name>", so name it after a place ("gorge", "forest basin").
 - A rescue whose machine already stands at the goal completes at once. Test every job from a New game.
-- Task kinds seen: reach, level, fill, jump, find, rock, clear, stones, strip, island, sold, crush, blast, track, laps, drop, todo, pile, blown, gap, drain, rescue, cover, scrub.
-  - `rock` counts the rocks resting in a rectangle (`count`, `half_min`).
+- All 24 task kinds, with fields and defaults: [missions](missions.md).
+  - `rock` counts the rocks brought to rest in a rectangle (`count`, `half_min`); `stones` wants them all cleared out of it.
   - `crush` counts the tonnes through a crusher.
   - `sold` counts a material sold whole or as fines.
-  - `level`'s height reference is unconfirmed; test it first.
+  - `level`'s `height` is in world metres, the same scale as `pad` and `water_level` (from the editor's own help text; not checked in game).
 - Stencils (named zones painted in the editor) feed tasks such as "clear under stencil beach".
 - A wheeled crusher needs both an `attachment` row and a `spawn` row.
 

@@ -11,7 +11,7 @@ Build: **0.2.0 (8bc760ee0dcf), Steam branch staging3, 21 Dec 2026**. Field rules
 
 - Make native **format-2 Workshop mods** only. No external loaders, and never override stock files or textures: a mod must stand on its own.
 - Publish only your own work. The game removes copies of someone else's mod (X). Never copy or convert a third-party model.
-- Mods load **only at game start** (G). After every change, quit, restart, and read the log.
+- Mods load at game start (G). The Mods page also has a **reload** button that reads the folder again (X, not tested yet). To be sure, quit, restart, and read the log.
 - **Before each restart, run `scripts/check_mod.py <mod folder>`** (Python 3.11+). It lists every error the game would stop on, using the ranges below, and agreed with the game on 274 tested mods.
 - The game refuses a mod at its **first** error and says why, often with the allowed range (G), for example: `mod: refused …\mods\x: item.toml: [wheels] radius = 5 is outside 0.05..3`. Fix one line, restart, and repeat. Offline validators miss most of these rules, so the log is the truth.
 
@@ -67,7 +67,7 @@ An unknown key anywhere is refused with the list of accepted keys. To list every
   - `cab`: runs only when the eye is in the cab, as `cab(dt, fresh)`.
   - An attachment has no seat, so it has no cab script.
 - `[tune]` holds named numbers, read as `tune.<name>`.
-- API names seen:
+- The calls, their rules and an example are in [Luau](luau.md). Short list:
   - `machine.*`: grade, ram, lamp, beacon, brake_share, occupied, pressed, stalled, toast, spec, toml, track_speed, hands, lever, chains, chain_pull, belt, latch, worked, joint_load, release;
   - `Ram:ask/command/float`; `Part:turn/roll`; `Body:asleep/contacts/touching/bears/carry`;
   - `Voice:hit/land/load/wiggle/play`; `Belt:run`; `Intake:run`; `Shaker:run`; `Jaw:run`; `Value:set`;
@@ -99,7 +99,9 @@ Pairing rules (G):
 - `[[ram]]` takes `relief` or `force`, not both.
 - `float_damping` needs `float_carry`.
 - `own_flow` is true or false.
-- An `[[engine]]` has a seat or a run signal, not both. With no drive it states no `power` (X).
+- An `[[engine]]` has a `seat` **or** a `run` signal, not both, and one of the two is required. With no drive it states no `power` (X).
+  - A trailer without a seat loads with `run = "<control>.value"`, a panel's toggle (G: loads, not run in play yet).
+  - A `[[seat]]` needs an `[[engine]]`, not the other way round.
 
 **Counts per item (G):**
 
@@ -132,6 +134,7 @@ Stock `dirtbike.toml` and `snowmobile.toml` are dedicated tables driven by the g
 ## Placement limits of mod items (G)
 
 - A mod item appears on the station as a vehicle, a trailer, or a `[hooks]` attachment (which needs `bar`). Site recipes and the editor cannot place mod items.
+- A mod item with no `.jpg` gets a station picture made by the game (G).
 - **One of each mod item per site.** Ship repeated pieces under different ids.
 - Water-passing pipes are hard-coded to stock `pipe` / `pipe_small`.
 - `[[recovery]] drawn = false` hides the ring, but chains still hook to it.
@@ -215,10 +218,65 @@ Other trailer rules (X):
 - A tow vehicle's `[[hitch]]` sets name, body, at, ask_reach, keep_reach, couple, brake, unseated (`"whole"` or `"brake"`), outlet and `takes` (kinds). It gets **one hitch**, needs a seat, and has no `[coupler]` beside it.
 - Stock reference: `tipping_trailer.toml` has a 1300 kg frame, a 700 kg bed that tips 50° at 3.5°/s with 250 kN·m, and a six-stage ram.
 
-## Conveyors and plants (staging3, X, untested)
+## Conveyors and plants (ranges measured in game)
 
-- `[[belt]]` (name, body, loop, speed, area, rider_lift, hood {front, foot}, drop): its loop is a `[loop]` of the rig, with at least 3 segments and "plain", "idler", "return", "drive" and "bend" supports.
-- `[[intake]]` (name, body, at, half, rate, onto, crush, take_depth) lays material onto a belt.
-- `[[shaker]]` (name, body, at, half, rim, hop_mps, hop_s, hop_spin, hop_in, also, metal) is a screen deck.
-- `[[jaw]]` (one per machine: onto, at, half, reach, lift, chamber, fit, whole_m3, break_s, rate_lps, yield, draw, fixed/swing top and foot, stroke_s) is a crusher.
-- All four are run from the step script.
+**Status:** a towed conveyor of our own loads, draws, is sold at the station, and its panel switch works (G). Its belt has not been seen moving: the parked machine sleeps, and a sleeping machine runs no script (G).
+
+| row | fields: range | required | most per machine |
+|---|---|---|---|
+| `[[belt]]` | speed 0.1..10 · area 0.001..2 · rider_lift 0..0.5 · drop 0..5 · hood { front, foot } −5..5 | name, body, loop, speed, area, hood | 2 |
+| `[[intake]]` | rate 1..5000 · take_depth 0.01..40 · half (3 numbers) 0.01..20 | name, body, at, half, rate, onto | 4 |
+| `[[shaker]]` | rim 0..40 · hop_mps 0..10 · hop_s 0.02..10 · hop_spin 0..20 · hop_in 0..2 · half 0.05..20 | name, body, at, half, rim, hop_mps, hop_s | 4 |
+| `[[jaw]]` | reach, lift 0..5 · chamber 0..20 · fit [least, middle] 0.01..20 · whole_m3 0.001..100 · break_s 0.01..60 · rate_lps 1..5000 · yield 0.1..10 · half [x, z] 0.05..10 | name, body, onto, at, half, reach, lift, fit, whole_m3, yield | 1 |
+| `[[panel]]` | reach 0.3..5 · reach_up 0.5..5 · at ±20 | name, body, at, controls | 4 |
+
+Rules (G):
+- Belt, intake, shaker and jaw need a `[scripts] step`. Nothing else runs them.
+- An item with `[hooks]` cannot carry them. A trailer can.
+- An intake and a jaw name a `[[belt]]` in `onto`.
+- Two rows of different kinds cannot share a name.
+- **A machine has 32 state slots.** A joint axis, an oscillating axle, a `[[road_drive]]` and a `[[value]]` use 1 each; an articulation and a `[[bogie]]` use 2.
+- A belt needs `[model] rig = "rig.toml"` with a loop, and a mesh where every slat is a part of its own.
+
+The item rows of our conveyor:
+
+```toml
+[[belt]]
+name = "main"
+body = "frame"
+loop = "main"            # [loop.main] in rig.toml
+speed = 2.0              # m/s
+area = 0.05              # m² of material on the belt
+hood = { front = 0.25, foot = 0.10 }
+drop = 0.3
+```
+
+And an excerpt of its real rig, `[loop.main]` cut short with `…` (90 slats, so 90 `[[main_segment]]` rows and 10 supports):
+
+```toml
+[loop.main]
+parts = ["frame"]
+axis_x = [1, 0, 0]
+axis_y = [0, 1, 0]
+axis_z = [0, 0, 1]
+points = [[5.05254, 1.16168, 0], [3.71921, 1.59501, 0], …]   # [z, y, part index], all round the loop, carrying run first
+length = 17.88508
+segments = 90
+thickness = 0.024
+width = 0.6
+
+[[main_segment]]
+node = "belt_000"
+index = 0
+
+[[main_support]]
+z = 5.0
+y = 1.0
+r = 0.17
+kind = "plain"           # plain, idler, return, bend or drive
+part = 0                 # the head pulley's support is the "drive"
+
+[[main_pulley]]
+node = "head_pulley"
+radius_m = 0.17
+```

@@ -8,7 +8,7 @@ Unofficial and community-made. Not affiliated with the developers of Dirt Town.
 
 | Skill | What it knows | Version |
 |---|---|---|
-| [dirt-town-mapmaking](skills/dirt-town-mapmaking/) | Site format, recipe tools, natural-looking terrain, water, roads, missions, Workshop mods (format 2, Luau scripts, measured field ranges, tow_eye trailers, a mod checker), stock materials and prices | 1.3.0 |
+| [dirt-town-mapmaking](skills/dirt-town-mapmaking/) | Site format, recipe tools, natural-looking terrain, water, roads, all 24 mission task kinds, all 76 recipe tools seen in real maps, Workshop mods (format 2, Luau scripts, measured field ranges, trailers, conveyors, a mod checker), stock materials and prices | 1.4.0 |
 
 ## Download
 

@@ -334,6 +334,11 @@ def check_item(rep, folder, f, item):
                 rep.err(f, "[scripts] %s '%s' is missing from the mod folder" % (k, v))
         if "cab" in scripts and "seat" not in item:
             rep.warn(f, "[scripts] cab on an item with no seat never runs")
+    for e in rows(item, "engine"):
+        if isinstance(e, dict) and "seat" not in e and "run" not in e:
+            rep.err(f, "[[engine]] '%s' has neither a seat nor a run: nothing would start it" % e.get("name", "?"))
+        if isinstance(e, dict) and "seat" in e and "run" in e:
+            rep.err(f, "[[engine]] '%s' has both a seat and a run: use one" % e.get("name", "?"))
     needs_step = [s for s in ("belt", "intake", "shaker", "jaw", "value") if s in item]
     if needs_step and not (isinstance(scripts, dict) and "step" in scripts):
         rep.warn(f, "[[%s]] only runs from a step script, and this item has none" % needs_step[0])
