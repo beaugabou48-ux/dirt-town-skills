@@ -88,7 +88,7 @@ An unknown key anywhere is refused with the list of accepted keys. To list every
 | `[[engine]]` | start_s 0..5 · idle_rpm 300..5000 · rated_rpm 500..10000 · power 1000..2e6 W |
 | `[[wheel_drive]]` | rimpull 1000..2e6 · rise_s 0..5 · brake_rise_s 0..5 · climb_boost 0..10 · top_speed 0.1..60 m/s · engine_brake 0..1 · engine_drag 0..2e6 · engine_drag_speed 0.01..20 · engine_drag_downshift 0.01..1 · shuttle_brake 0..1 · stall_rpm 0..10000 · differential_ratio 0.1..200 |
 | `[[steer]]` | torque 1..1e8 · rate_deg 0.1..360 |
-| `[[ram]]` | force 1..1e7 · damping 0..10 · rate_deg 0.1..360 · lever 0.01..20 · inertia 0.01..1e7 · rise_s 0..5 · float_relief 1..1e7 · grip_hold_deg 0..20 · hung_reach 0..20 |
+| `[[ram]]` | force 1..1e7 · damping 0..10 · rate_deg 0.1..360 · lever 0.01..20 · inertia 0.01..1e7 · rise_s 0..5 · float_relief 1..1e7 · grip_hold_deg 0..20 · hung_reach 0.01..20 |
 | `[[pump]]` | relief_load 0..10 · power 1..1e8 · swash_s 0..5 |
 | `[[engine_voice]]` | gain 0..20 · load_lift 0..1 · cab_fan 0..10 · cylinders whole 1..8 · strokes 2 or 4 · pipe_m, muffler_m, stack_m 0.05..20 · muffler_area 0..100 · packing_hz, outlet_hz 10..24000 · knock 0..20 |
 | `[[bogie]]` | pitch_max_deg 0..60 · rate 0.01..10 |

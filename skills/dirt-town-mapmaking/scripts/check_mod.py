@@ -20,7 +20,8 @@ import wave
 try:
     import tomllib
 except ImportError:  # Python < 3.11
-    sys.exit("check_mod.py needs Python 3.11 or newer (tomllib).")
+    print("check_mod.py needs Python 3.11 or newer (tomllib).", file=sys.stderr)
+    sys.exit(2)
 
 BUILD = "0.2.0 (8bc760ee0dcf), staging3"
 
@@ -246,21 +247,23 @@ def check_item(rep, folder, f, item):
             rep.err(f, "%s has float_damping without float_carry" % where)
         if "own_flow" in r and not isinstance(r["own_flow"], bool):
             rep.err(f, "%s own_flow must be true or false" % where)
-        if r.get("pump") == "hand":
-            if "force" in r:
-                rep.err(f, "unknown key 'force' in %s (a hand ram is a screw: no force)" % where)
-            if "rate" not in r:
-                rep.err(f, "%s rate is missing (a hand ram needs one)" % where)
-        elif r.get("pump") == "outlets":
-            if "tow_eye" not in item:
-                rep.err(f, "%s pump = 'outlets' on an item with no [tow_eye]: nothing would feed it" % where)
-            if "ask" in r:
-                rep.err(f, "%s pump = 'outlets' has an ask: the carrier's lever works it" % where)
         jname = r.get("joint")
         jrow = joints.get(jname.split(".")[0]) if isinstance(jname, str) else None  # "joint" or "joint.axis"
         if jname is not None and jrow is None:
             rep.warn(f, "%s joint '%s' names no [[joint]]" % (where, jname))
         slider = isinstance(jrow, dict) and jrow.get("kind") == "slider"
+        if r.get("pump") == "hand":
+            if "force" in r:
+                rep.err(f, "unknown key 'force' in %s (a hand ram is a screw: no force)" % where)
+            # a slider's speed is rate (m/s); a hinge or gimbal axis takes rate_deg, as the game's wheeled crusher pads do
+            speed = "rate" if slider else "rate_deg"
+            if jrow is not None and speed not in r:
+                rep.err(f, "%s %s is missing (a hand ram needs one)" % (where, speed))
+        elif r.get("pump") == "outlets":
+            if "tow_eye" not in item:
+                rep.err(f, "%s pump = 'outlets' on an item with no [tow_eye]: nothing would feed it" % where)
+            if "ask" in r:
+                rep.err(f, "%s pump = 'outlets' has an ask: the carrier's lever works it" % where)
         if r.get("pump") not in ("hand", "outlets"):
             if "rate" in r and not slider:
                 rep.err(f, "unknown key 'rate' in %s (a slider's ram takes rate in m/s, others rate_deg)" % where)
@@ -292,7 +295,9 @@ def check_item(rep, folder, f, item):
         if "axle" not in item:
             rep.err(f, "[tow_eye] without an [[axle]]: a towed machine stands on its tyres")
         jack = te.get("jack")
-        if jack is not None:
+        if jack is not None and not isinstance(jack, str):
+            rep.err(f, "[tow_eye] jack must be a joint's name, in quotes")
+        elif jack is not None:
             if jack not in joints:
                 rep.err(f, "[tow_eye] jack = '%s' names no [[joint]] (it names the jack's slider joint, not its body)" % jack)
             else:
@@ -383,16 +388,22 @@ def check_mod(folder):
     elif not 0 <= v <= 2147483647:
         rep.err("mod.toml", "version = %d is outside 0..2147483647" % v)
     if "needs_build" in mod:
-        rep.warn("mod.toml", "needs_build is set: the game wrote it for a Publish preview; remove it before a normal publish")
+        rep.warn("mod.toml", "needs_build is set: fine in a downloaded preview; in your own folder take it out (a preview of a mod that has it is refused)")
 
     items = mod.get("item", [])
+    if not isinstance(items, list):
+        rep.err("mod.toml", "item must be [[item]] tables, one per item (not [item] or item = ...)"); items = []
     if not items:
         rep.warn("mod.toml", "no [[item]]: the mod adds nothing")
     seen = set()
     for it in items:
+        if not isinstance(it, dict):
+            rep.err("mod.toml", "item must be [[item]] tables, one per item"); continue
         iid, ifile = it.get("id"), it.get("file")
         if not iid or not ifile:
             rep.err("mod.toml", "an [[item]] needs id and file"); continue
+        if not (isinstance(iid, str) and isinstance(ifile, str)):
+            rep.err("mod.toml", "an [[item]]'s id and file are text, in quotes"); continue
         if iid in seen:
             rep.err("mod.toml", "item id '%s' is in the mod twice" % iid)
         seen.add(iid)
