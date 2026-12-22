@@ -43,6 +43,8 @@ Azurite is `blue_ore_2`. `blue_ore` is ironstone.
 
 ## Roads (S, `roads.toml`)
 
+Profiles a road can take: residential, street, alley, main, avenue, divided, boulevard, lane, one_way, one_way_two_lane, country, single_track.
+
 Layer stacks: paved is gravel 0.30 + asphalt 0.10 with a 0.5 m shoulder; dirt is gravel 0.25; rail is gravel 0.40; path is gravel 0.10; paved_path is gravel 0.10 + asphalt 0.05.
 
 Other values:
@@ -73,7 +75,8 @@ Other values:
   | compactor | 140000 |
 
 - Starting kit: binder, tow_eye, winch. Demo fleet: dozer, forward_station, hauler, large_bucket, large_loader, loader_planing_bucket, truck.
-- Present in `machines/` but **not** in the ship list: `bandvagn` (articulated tracked carrier, 4 rear seats), `snowmobile`, `flipper`, `flatrack`, `bale_trailer`, `medium_loader`. They may be upcoming; don't promise them to players.
+- Present in `machines/` but **not** in the ship list: `bandvagn` (articulated tracked carrier, 4 rear seats), `snowmobile`, `flipper`, `flatrack`, `bale_trailer`, `tipping_trailer`, `medium_loader`. They may be upcoming; don't promise them to players.
+- `tractor` has no file at all in this build. A map that places one gets "not in this build; left out" in the log.
 
 ## Vegetation, trees, props (S)
 

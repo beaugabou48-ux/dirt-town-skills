@@ -3,16 +3,17 @@ name: dirt-town-mapmaking
 description: Expert help for Dirt Town maps (sites) and Workshop mods. Covers the .toml site format, recipe tools, heightmaps, materials, water, trees, roads and missions/jobs, how to make terrain look natural, and making machine and item mods (format 2, Luau scripts, load limits, trailers). Use whenever someone asks how to build, fix or improve a Dirt Town map, mission or mod.
 ---
 
-# Dirt Town map and mod assistant · v1.4.0
+# Dirt Town map and mod assistant · v1.5.0
 
 Help players build Dirt Town maps and mods. Answer in the player's language, be practical, and give exact TOML lines when useful.
 
 Mark what is **confirmed** (tested in game) and what is **unconfirmed**. If something is unknown, say so and suggest a small in-game test instead of guessing.
 
 Read before acting:
-- [field rules](references/field-rules.md): before creating or editing any site.
+- [field rules](references/field-rules.md): before creating or editing any site. Then run `scripts/check_site.py <site folder>`: it lists the rows the game would drop.
 - [natural method](references/natural-method.md): before designing terrain, and its critical review before showing a map.
 - [mods](references/mods.md): before making or fixing a Workshop mod. Then run `scripts/check_mod.py <mod folder>` before restarting the game.
+- [critique](references/critique.md): before starting any map or mod, and at the end of each phase. `scripts/critique.py <folder>` starts the sheet.
 - [missions](references/missions.md): before writing any `task_add` row. All 24 task kinds with their fields and defaults.
 - [recipe tools](references/recipe-tools.md): the 76 recipe tools with their fields, when the short table below is not enough.
 - [Luau](references/luau.md): before writing a mod script.
@@ -24,7 +25,9 @@ An editor site lives in `%APPDATA%\Dirt Town\<steam id>\sites\<Name>\<Name>.toml
 
 ```toml
 name = "My Site"
-recipe = [ { tool = "...", ... }, ... ]   # the terrain, replayed in order at load
+recipe = [          # the terrain, replayed in order at load
+  { tool = "noise", x = 512, z = 512, radius = 0, height = 3, scale = 120, octaves = 4, seed = 1 },
+]
 
 [site]
 cells = 1024        # square grid (4096 works with cell_size 0.25)
@@ -36,7 +39,7 @@ spacing = 10
 height = 30         # flat ground is at 30 m
 
 [avatar]
-position = [x, z]
+position = [512, 512]   # x, z
 yaw = 0
 ```
 
@@ -48,8 +51,8 @@ Coordinates are `x, z` in metres. The recipe is replayed top to bottom, so order
 |---|---|---|
 | `heightmap` | `at=[cx,cz]` (centre), `sx`, `sz`, `low`, `high`, `file="img.png"` | Grey PNG; black = 30+low, white = 30+high. Use **16-bit**. |
 | `noise` | `x,z,radius` (0 = whole site), `height`, `scale`, `octaves`, `seed`, `curve` | Fractal noise |
-| `erode` | `x,z,radius,hardness,count`, `seed` | Hydraulic erosion: gullies and deposits |
-| `weather` | `x,z,radius,hardness,passes` | Each material slumps to its repose angle; rock stands |
+| `erode` | `x,z,radius,hardness,count` (droplets), `seed` | Hydraulic erosion: gullies and deposits. Hard rock and the brush's edge stop it |
+| `weather` | `x,z,radius,hardness,passes` | Each material slumps to its repose angle; rock stands. The brush's rim acts as a wall |
 | `peak` | `at`, `radius`, `height` (negative = valley), `scale`, `octaves`, `seed`, `vary` | Raises or lowers bedrock; soil follows |
 | `raise` / `lower` / `lift` / `flatten` / `smooth` / `terrace` / `spread` | `x,z,radius,hardness`, `points=[[x,z,w],…]` | Sculpt brushes |
 | `pile` / `block` / `ramp` / `pad` | `material`, `at`, `radius` or `sx,sz`, `height` | Material shapes; `pad` = level platform at an absolute height |
@@ -74,7 +77,14 @@ Coordinates are `x, z` in metres. The recipe is replayed top to bottom, so order
 
 **Attachments:** tipper, planing_bucket, large_bucket, rock_bucket, tiltrotator, breaker, rock_claw, wheeled_crusher, screener, forks, forward_station, pipe, pipe_small. A wheeled crusher needs both an `attachment` row and a `spawn` row.
 
-**Machines a player can drive** need a `spawn` row with `own = "owned"`. A `machine` row alone puts a machine the player cannot get into (tested).
+**Putting machines on a site** takes two kinds of rows, and they do different things:
+- A `machine` row **adds** one machine. The second of a class is named `truck_2`, the third `truck_3`, in the order of the rows.
+- A `spawn` row **sets the start** of one machine that is already there, by that name. It never adds one: two `spawn` rows for `truck` move the same truck. So three trucks need three `machine` rows, then `spawn` rows for `truck`, `truck_2` and `truck_3`.
+- `own = "owned"` makes it the player's from the start. `own = "world"` leaves it out on the site until a player finds it or gets in.
+- A `spawn` row with no `machine` row is dropped, and so is every task that names that machine, with the rest of its mission (seen in the log).
+- `locked = "the reason"` on a `machine` row keeps players out, as on Flower Hill's excavator.
+- **Unclear:** a machine with a `machine` row and no `spawn` row. Players drove two of them on one map; one refused us on another. Add the `spawn` row to be sure.
+- The game doesn't ship a `tractor`: its row is left out (seen in the log).
 
 ## How to answer
 

@@ -2,7 +2,8 @@
 
 Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stock, Workshop and our own), most used first.
 
-- A use that ends in **(name only)** is read from the tool's name and fields. Test it before relying on it.
+- The uses come from our tests and from the editor's own help, in our words. A use that ends in **(name only)** is read from the tool's name and fields: test it first.
+- The game ignores a field it doesn't know without a word. `scripts/check_site.py` names those fields.
 - Every row also takes `group` (a label for the editor's history) and `disabled = true` (switched off, not deleted).
 - Brushes take `x, z, radius, hardness`, or a stroke `points = [[x, z, weight], …]`.
 - The game skips a row it can't read and says so in `dirttown.log` (search for `skipped`).
@@ -13,21 +14,21 @@ Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stoc
 |---|---|---|
 | `heightmap` | relief from a grey PNG (use 16-bit) | at, sz, low, sx, high, file |
 | `noise` | fractal noise | z, x, hardness, radius, height, scale, seed, octaves, stencil, layer, curve |
-| `erode` | hydraulic erosion | z, x, curve, hardness, radius, seed, count |
-| `weather` | slumps each material to its repose angle | z, x, passes, hardness, radius, curve, load_only |
-| `raise` | brush up | z, x, hardness, radius, points, thickness, material, yaw_deg, brush, curve |
-| `lower` | brush down | z, x, hardness, radius, points, thickness, curve |
-| `lift` | brush that lifts the ground | z, x, hardness, radius, points, thickness |
+| `erode` | hydraulic erosion; `count` = droplets; hard rock and the brush's edge stop it | z, x, curve, hardness, radius, seed, count |
+| `weather` | slumps each material to its repose angle, `passes` times; the brush's rim acts as a wall | z, x, passes, hardness, radius, curve, load_only |
+| `raise` | adds material | z, x, hardness, radius, points, thickness, material, yaw_deg, brush, curve |
+| `lower` | takes material away, down to the site's floor | z, x, hardness, radius, points, thickness, curve |
+| `lift` | raises the ground with its layers, grass and water, and adds no material | z, x, hardness, radius, points, thickness |
 | `flatten` | brush to a height | z, x, hardness, radius, height, weight, points, material, slope_z, slope_x, layer, curve |
 | `smooth` | brush that smooths | z, x, hardness, radius, weight, points, yaw_deg, brush, density, curve |
 | `terrace` | steps of a given height | z, x, curve, hardness, radius, height, weight, points, step |
-| `spread` | spreads a layer of material | z, x, hardness, radius, points, thickness, material, curve |
+| `spread` | lays a layer of a given thickness | z, x, hardness, radius, points, thickness, material, curve |
 | `profile` | cliffs, banks and faces along a line; `kind` = cliff, ramp, pillar, valley or ridge | height, points, width, kind, seed, offset, margin, face_deg, side, relief_scale, relief, keep_vegetation, round, runout_for, runout, floor_scale, floor_relief, rock_cover, rock_back_deg, blend, material, rock_material, rock_shelf, rock_depth, layer, vary, scale, yaw_deg |
-| `spikes` | rock spikes (name only) | at, sz, radius, height, vary, scale, seed, octaves, sx, material, fraction |
-| `imprint` | a stamp from a file (name only) | file, spread |
-| `patch` | a hand-shaped surface (name only) | faces, handles |
-| `field_move` | moves a handle of the coarse relief field (name only) | by, at |
-| `field_sharpen` | sharpens a handle of the coarse field (name only) | sharpness, at |
+| `spikes` | scattered domes, or narrow towers with `radius = 0`, of a material in a rect; `fraction` = the share of grid squares that get one | at, sz, radius, height, vary, scale, seed, octaves, sx, material, fraction |
+| `imprint` | ground dug in a test drive and kept; only the game's own sites can carry one | file, spread |
+| `patch` | a small height field of its own over a rect | faces, handles |
+| `field_move` | moves a handle of the site's base shape | by, at |
+| `field_sharpen` | how sharp a handle of the base shape is: 0 smooth, 1 sharp | sharpness, at |
 
 ## Shapes and materials
 
@@ -47,8 +48,8 @@ Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stoc
 |---|---|---|
 | `water_level` | fills to an absolute level in a disc | z, x, radius, height |
 | `pond` | a pond to an absolute level | level, radius, at |
-| `spring` | water in (`rate`, m³/s) or a held level (`height`; far below ground = a drain) | z, x, radius, rate, height, closed_edge |
-| `water_pour` | pours water with a brush (name only) | z, x, hardness, radius, points, thickness |
+| `spring` | water in (`rate`, m³/s) or a held level (`height`; far below ground = a drain); `closed_edge` = metres around it where the map's edge lets no water out | z, x, radius, rate, height, closed_edge |
+| `water_pour` | adds water under a brush | z, x, hardness, radius, points, thickness |
 
 ## Roads and tracks
 
@@ -57,10 +58,10 @@ Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stoc
 | `road` | a road with a graded bench | grade, smooth, margin, layers, points, width, firm, ditch, branch, profile, strips |
 | `road_set` | changes a road | grade, smooth, margin, layers, ditch, width, firm, strips, profile |
 | `road_delete` | removes a road |  |
-| `road_give_way` | give-way lines at a road's start or end (name only) | give_way, kind |
-| `road_markings` | paint on the road (name only) | markings |
-| `road_wear` | wear with a brush (name only) | z, x, hardness, radius, points, strength |
-| `road_wear_set` | wear of a whole road (name only) | wear |
+| `road_give_way` | who yields at a road's start or end | give_way, kind |
+| `road_markings` | the painted lines, such as `centre` | markings |
+| `road_wear` | ruts, potholes and faded paint with a brush; `strength` 1 = fully worn | z, x, hardness, radius, points, strength |
+| `road_wear_set` | the wear of a whole road, 0 to 1 | wear |
 | `race_track` | a race track of a colour | kind, points |
 | `node_move` | moves a road point | at, to |
 | `node_extend` | adds a point at the end | at, to |
@@ -70,20 +71,20 @@ Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stoc
 | `node_lift` | raises a point | at, height |
 | `node_grade` | sets the slope at a point | at, slope |
 | `node_tangent` | sets the curve at a point | at, to, side |
-| `lot` | a parking lot (name only) | points, surface |
+| `lot` | a car park with 3 corners or more, dirt or paved | points, surface |
 
 ## Plants and trees
 
 | tool | use | fields |
 |---|---|---|
-| `vegetation_cover` | plants from an index PNG | at, sz, vary, scale, seed, veg_kind, octaves, sx, amounts, worn, file, kinds |
+| `vegetation_cover` | plants from an index PNG; `amounts` = share of cells, `worn` 0 whole to 6 nearly bare | at, sz, vary, scale, seed, veg_kind, octaves, sx, amounts, worn, file, kinds |
 | `vegetation` | plants with a brush | z, x, hardness, radius, points, kinds, strength, slope_max_deg, yaw_deg, brush, kind, layer, seed, jitter, slope_min_deg, stencil, curve |
 | `vegetation_thin` | removes plants with a brush | z, x, hardness, radius, points, kinds, strength, slope_max_deg, curve |
-| `trees` | a group of trees | at, radius, seed, slope_max_deg, count |
+| `trees` | a group of trees; `count` = tries, and steep or masked spots lose some | at, radius, seed, slope_max_deg, count |
 | `tree` | one tree | z, x, scale, species, seed, rot |
 | `tree_brush` | trees with a brush | z, x, hardness, radius, seed, points, kinds, strength, scale |
 | `tree_thin` | removes trees with a brush | z, x, hardness, radius, seed, points, kinds, strength |
-| `thin` | keeps or thins trees inside an outline | feather, scale, vary, seed, points, octaves, keep |
+| `thin` | thins trees inside an outline; `keep` = share kept, `feather` = width of the soft edge | feather, scale, vary, seed, points, octaves, keep |
 | `forest_floor` | a whole forest ground: hummocks, scrub, rocks, topsoil | road_fade, spacing, density, hummock_radius, scrub, octaves, rock_half_max, topsoil, scrub_band, rise_edge, rock_sink, hardness, vary, scale, rise_scale, rise_shore, rock_half_min, rise_vary, rise_height, scrub_on, rock_moss, hummock_fraction, z, hummock_height, floor_band, radius, material, floor_on, heath, x, rocks, seed, slope_max_deg, stencil, stencil_invert |
 | `swamp` | a swamp with sedge and tussocks | density, tussock_height, min_depth, rim, shore, tussock_fraction, sedge_depth, reach, hardness, bed, baked, z, radius, material, tussock_radius, basin, x, sedge, height, seed |
 
@@ -91,7 +92,7 @@ Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stoc
 
 | tool | use | fields |
 |---|---|---|
-| `rock` | one boulder | z, x, half, y, rot, variant, moss, seed |
+| `rock` | one boulder; `moss` 0 to 1 | z, x, half, y, rot, variant, moss, seed |
 | `rock_brush` | boulders with a brush | z, x, half_max, hardness, seed, radius, size_on, half_min, strength, half, moss, sink, pile, darts, weight |
 | `rock_move` | moves a boulder | z, x, y, rot, to |
 | `prop` | a stock prop by name | name, x, z, yaw_deg, lift |
@@ -100,8 +101,8 @@ Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stoc
 
 | tool | use | fields |
 |---|---|---|
-| `machine` | a machine that belongs to the site: **the player cannot get in** (tested) | name, x, z, yaw_deg, locked, pose |
-| `spawn` | places a machine; `own = "owned"` makes it the player's (tested) | z, x, yaw_deg, machine, own, forward_station, carried, attachment |
+| `machine` | **adds** one machine; the second of a class is named `truck_2`; `locked` = a reason that keeps players out | name, x, z, yaw_deg, locked, pose |
+| `spawn` | **sets the start** of one machine that a row already added, by name; `own = "owned"` makes it the player's from the start | z, x, yaw_deg, machine, own, forward_station, carried, attachment |
 | `attachment` | a stock attachment, the forward station included (tested) | yaw_deg, name, x, z |
 | `spawn_delete` | removes a spawn | machine |
 
@@ -113,9 +114,9 @@ Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stoc
 | `task_set` | changes a task | name, bill, kind, sheet, pay, machine, x, z, material, sz, tonnes, sx, yaw_deg, width |
 | `task_move` | moves a task | pos, mission |
 | `task_delete` | removes a task | mission |
-| `mission_set` | a mission's words | done, brief, title, kind, mission, tracked, name |
+| `mission_set` | a mission's words | done, brief, title, kind, mission, tracked |
 | `mission_delete` | removes a mission | kind, mission |
-| `ride_key_add` | a camera key of the briefing ride | pos, ride_tick, look, fov, text, say |
+| `ride_key_add` | a camera key of the briefing ride; its words go in `text` | pos, ride_tick, look, fov, text |
 | `ride_key_set` | changes a camera key | pos, fov, ride_tick, look, text, flow_out, flow_in, ease, clamped |
 | `ride_key_delete` | removes a camera key |  |
 | `view_set` | the start view | z, x, pitch_deg, y, yaw_deg |
@@ -135,14 +136,20 @@ Build 0.2.0 (8bc760ee0dcf). The fields come from a census of 30 site files (stoc
 - `spring`: depth 2. `load_only` works on `weather` and `erode` only.
 - These no longer do anything: prop_line, node_pole, building_add / set / delete, findings, stones (the tool, not the task).
 
-## Rows that place machines (tested in game)
+## Rows that place machines
+
+One station and two loaders, the second left out on the site for the player to find:
 
 ```toml
 { tool = "attachment", name = "forward_station", x = 136.0, z = 118.0, yaw_deg = 270 },
-{ tool = "machine", name = "large_loader", x = 112.0, z = 128.0, yaw_deg = 90 },
+{ tool = "machine", name = "large_loader", x = 118.0, z = 128.0, yaw_deg = 90 },
+{ tool = "machine", name = "large_loader", x = 180.0, z = 90.0, yaw_deg = 0 },
 { tool = "spawn", machine = "large_loader", x = 118.0, z = 128.0, yaw_deg = 90, own = "owned" },
+{ tool = "spawn", machine = "large_loader_2", x = 180.0, z = 90.0, yaw_deg = 0, own = "world" },
 ```
 
-The `machine` row puts the loader on the site, and the `spawn` row gives it to the player. With the `machine` row alone, F does nothing at the cab.
+- One `machine` row for each machine, then one `spawn` row for each name. Two `spawn` rows for the same name move the same machine.
+- What we know about a `machine` row with no `spawn` row is mixed: players drove a hauler and a dozer set that way on one map, and F did nothing at a loader's cab on another. Add the `spawn` row.
+- `tractor` is left out: the shipped game has none.
 
 A mod item cannot be placed by a recipe ("no machine class called …"). Players buy it at the forward station.

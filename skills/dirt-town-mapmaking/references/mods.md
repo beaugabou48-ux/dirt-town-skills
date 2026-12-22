@@ -12,8 +12,8 @@ Build: **0.2.0 (8bc760ee0dcf), Steam branch staging3, 21 Dec 2026**. Field rules
 - Make native **format-2 Workshop mods** only. No external loaders, and never override stock files or textures: a mod must stand on its own.
 - Publish only your own work. The game removes copies of someone else's mod (X). Never copy or convert a third-party model.
 - Mods load at game start (G). The Mods page also has a **reload** button that reads the folder again (X, not tested yet). To be sure, quit, restart, and read the log.
-- **Before each restart, run `scripts/check_mod.py <mod folder>`** (Python 3.11+). It lists every error the game would stop on, using the ranges below, and agreed with the game on 274 tested mods.
-- The game refuses a mod at its **first** error and says why, often with the allowed range (G), for example: `mod: refused …\mods\x: item.toml: [wheels] radius = 5 is outside 0.05..3`. Fix one line, restart, and repeat. Offline validators miss most of these rules, so the log is the truth.
+- **Before each restart, run `scripts/check_mod.py <mod folder>`** (Python 3.11+). It lists the errors it knows, all at once, using the ranges below. On 200 mods broken at random it caught 146 of the 158 the game refused (92%), with no false alarm. The 12 it missed were added since.
+- The game refuses a mod at its **first** error and says why, often with the allowed range (G), for example: `mod: refused …\mods\x: item.toml: [wheels] radius = 5 is outside 0.05..3`. Fix one line, restart, and repeat. No offline checker knows every rule, so the log is the truth.
 
 ## Folder and mod.toml
 
@@ -36,6 +36,7 @@ file = "mtb.toml"
 - `name` is 1 to 64 bytes.
 - `version` is a whole number from 0 to 2147483647.
 - Unknown keys are refused.
+- **Unknown keys are refused in item files and `rig.toml` too**, in every section and inside its tables. One typo refuses the mod.
 - **`id` must not end in `_` + digits** (`kind_2` is reserved for a second machine of a kind).
 
 Files:
@@ -81,14 +82,14 @@ An unknown key anywhere is refused with the list of accepted keys. To list every
 |---|---|
 | `[wheels]` | radius 0.05..3 · width 0.05..3 · mass 1..10000 · suspension_min/max 0..2 (min ≤ max) · suspension_freq 0.1..20 · suspension_damping 0..5 · tyre_freq 0.1..20 · tyre_damping 0..5 · ride_damping 0..2 · rim_radius 0.01..3 (under radius) · friction 0.1..3 · longitudinal/lateral_friction 0.1..5 · wear whole 0..7 · tyre_pressure 10..2000 · shear_gain 0.1..10 · slide_shear 0..10 · rolling_resistance 0..0.3 · compact_depth 0.02..2 · brake_torque 1..1e6 (**towed items only**) |
 | `[[axle]]` | y, z −20..20 · track above 0.2, up to 10 |
-| `[[body]]` | mass 5..100000 · roll_mass 5..100000 · friction 0..2 · grip_friction 0..20 · damping `{ linear 0..2, angular 0..2 }` · center_of_mass −20..20 · inertia_box halves 0.01..20 |
+| `[[body]]` | mass 5..100000 · roll_mass 5..100000 · friction 0..2 · grip_friction 0..20 · damping `{ linear 0..2, angular 0..2 }` · center_of_mass −20..20 · inertia_box halves 0.01..20 · nose { rise, run } 0.01..10 |
 | `[[joint]]` hinge | min_deg/max_deg −360..360, at most 350° apart (or `turns = true`) · start_deg within [min, max] · no hz/damping keys |
-| `[[joint]]` articulation | exactly 2 axes; axis hz 0.1..100, damping 0..10 |
+| `[[joint]]` articulation | exactly 2 axes; axis hz 0.1..100, damping 0..10, min_deg/max_deg −175..175 |
 | `[[seat]]` | fov_deg 20..120 · spring hz 0.1..20, damping 0..5, travel 0..0.5 |
 | `[[engine]]` | start_s 0..5 · idle_rpm 300..5000 · rated_rpm 500..10000 · power 1000..2e6 W |
 | `[[wheel_drive]]` | rimpull 1000..2e6 · rise_s 0..5 · brake_rise_s 0..5 · climb_boost 0..10 · top_speed 0.1..60 m/s · engine_brake 0..1 · engine_drag 0..2e6 · engine_drag_speed 0.01..20 · engine_drag_downshift 0.01..1 · shuttle_brake 0..1 · stall_rpm 0..10000 · differential_ratio 0.1..200 |
 | `[[steer]]` | torque 1..1e8 · rate_deg 0.1..360 |
-| `[[ram]]` | force 1..1e7 · damping 0..10 · rate_deg 0.1..360 · lever 0.01..20 · inertia 0.01..1e7 · rise_s 0..5 · float_relief 1..1e7 · grip_hold_deg 0..20 · hung_reach 0..20 |
+| `[[ram]]` | force 1..1e7 · damping 0..10 · rate_deg 0.1..360 · lever 0.01..20 · inertia 0.01..1e7 · rise_s 0..5 · float_relief 1..1e7 · grip_hold_deg 0..20 · hung_reach 0.01..20 |
 | `[[pump]]` | relief_load 0..10 · power 1..1e8 · swash_s 0..5 |
 | `[[engine_voice]]` | gain 0..20 · load_lift 0..1 · cab_fan 0..10 · cylinders whole 1..8 · strokes 2 or 4 · pipe_m, muffler_m, stack_m 0.05..20 · muffler_area 0..100 · packing_hz, outlet_hz 10..24000 · knock 0..20 |
 | `[[bogie]]` | pitch_max_deg 0..60 · rate 0.01..10 |
@@ -227,7 +228,7 @@ Other trailer rules (X):
 | `[[belt]]` | speed 0.1..10 · area 0.001..2 · rider_lift 0..0.5 · drop 0..5 · hood { front, foot } −5..5 | name, body, loop, speed, area, hood | 2 |
 | `[[intake]]` | rate 1..5000 · take_depth 0.01..40 · half (3 numbers) 0.01..20 | name, body, at, half, rate, onto | 4 |
 | `[[shaker]]` | rim 0..40 · hop_mps 0..10 · hop_s 0.02..10 · hop_spin 0..20 · hop_in 0..2 · half 0.05..20 | name, body, at, half, rim, hop_mps, hop_s | 4 |
-| `[[jaw]]` | reach, lift 0..5 · chamber 0..20 · fit [least, middle] 0.01..20 · whole_m3 0.001..100 · break_s 0.01..60 · rate_lps 1..5000 · yield 0.1..10 · half [x, z] 0.05..10 | name, body, onto, at, half, reach, lift, fit, whole_m3, yield | 1 |
+| `[[jaw]]` | reach, lift 0..5 · chamber 0..20 · fit [least, middle] 0.01..20 · whole_m3 0.001..100 · break_s 0.01..60 · rate_lps 1..5000 · yield 0.1..10 · half [x, z] 0.05..10 · break_lift 0..5 · break_throw 0..1 · draw { stroke_s 0.01..10, parts 2..6, least_m3 0..100 } | name, body, onto, at, half, reach, lift, fit, whole_m3, yield | 1 |
 | `[[panel]]` | reach 0.3..5 · reach_up 0.5..5 · at ±20 | name, body, at, controls | 4 |
 
 Rules (G):
