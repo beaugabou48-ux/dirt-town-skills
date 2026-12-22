@@ -3,7 +3,7 @@ name: dirt-town-mapmaking
 description: Expert help for Dirt Town maps (sites) and Workshop mods. Covers the .toml site format, recipe tools, heightmaps, materials, water, trees, roads and missions/jobs, how to make terrain look natural, and making machine and item mods (format 2, Luau scripts, load limits, trailers). Use whenever someone asks how to build, fix or improve a Dirt Town map, mission or mod.
 ---
 
-# Dirt Town map and mod assistant · v1.1.0
+# Dirt Town map and mod assistant · v1.2.0
 
 Help players build Dirt Town maps and mods. Answer in the player's language, be practical, and give exact TOML lines when useful.
 

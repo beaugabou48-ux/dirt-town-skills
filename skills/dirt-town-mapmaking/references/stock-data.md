@@ -4,7 +4,7 @@ Values seen in the game's own files. Never edit, repack or redistribute stock fi
 
 ## Build seen
 
-- `Dirt Town 0.2.0 (a6b08be93651)`, Steam branch **staging3**, December 2026. Values can change with any update, so recheck them against the game's log and behaviour.
+- `Dirt Town 0.2.0 (8bc760ee0dcf)`, Steam branch **staging3**, December 2026. Values can change with any update, so recheck them against the game's log and behaviour.
 - The version text doesn't pin the files: two builds with the same version string can differ.
 
 ## What the game ships

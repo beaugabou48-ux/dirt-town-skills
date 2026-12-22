@@ -1,15 +1,20 @@
-# Workshop mods (machines and items)
+# Workshop mods (machines, items, trailers)
 
-Evidence: **G** = tested in game and read in `dirttown.log`; **X** = read from `dirttown.exe` strings (0.2.0 a6b08be93651, staging3, Dec 2026); **S** = stock `data.pack` files. Recheck X claims after each update.
+Evidence:
+- **G** = tested in game and read in `dirttown.log`.
+- **X** = read from `dirttown.exe` messages.
+- **S** = the game's own data files.
+
+Build: **0.2.0 (8bc760ee0dcf), Steam branch staging3, 21 Dec 2026**. Field rules change between builds, so recheck after each update.
 
 ## Rules for the author
 
-- Make native **format-2 Workshop mods** only. No Nexus or external loaders, and never override stock files or textures: a mod must stand on its own.
-- Publish only your own work. The game warns that copies of someone else's mod are removed (X). Never copy or convert a third-party model, including one made with AI tools whose author forbids it.
-- Mods load **only at game start** (G). After every change, quit the game, start it again, and read the log.
-- `dt_check`-style offline validators miss many load limits. The log is the truth: search it for `mod:` and for the item id (G).
+- Make native **format-2 Workshop mods** only. No external loaders, and never override stock files or textures: a mod must stand on its own.
+- Publish only your own work. The game removes copies of someone else's mod (X). Never copy or convert a third-party model.
+- Mods load **only at game start** (G). After every change, quit, restart, and read the log.
+- The game refuses a mod at its **first** error and says why, often with the allowed range (G), for example: `mod: refused …\mods\x: item.toml: [wheels] radius = 5 is outside 0.05..3`. Fix one line, restart, and repeat. Offline validators miss most of these rules, so the log is the truth.
 
-## Folder
+## Folder and mod.toml
 
 `%APPDATA%\Dirt Town\<steam id>\mods\<mod id>\` (G):
 
@@ -25,74 +30,194 @@ id = "mtb"
 file = "mtb.toml"
 ```
 
-- One item TOML per `[[item]]`, plus its `.mesh`, an optional `rig.toml` and an optional `<item id>.jpg` (420×420) for the station and the Workshop picture.
-- Scripts are plain `.luau` files in the mod folder (X).
-- **`workshop.toml`** is written by the game at publish: `item = <workshop id>`, `version`, `hash`. It links the folder to its Workshop item.
-  - To update a published mod, empty the folder **except `workshop.toml`**, copy the new files in, and raise `version` in `mod.toml` above the published one. Then press UPDATE WORKSHOP on the game's MODS page.
-  - Deleting the folder and publishing again creates a duplicate item (G).
-- Log success lines: `mod: loaded '<id>'` and `station: lists mod item '<id>' as a vehicle` (G).
+`mod.toml` rules (G):
+- `format` must be 2.
+- `name` is 1 to 64 bytes.
+- `version` is a whole number from 0 to 2147483647.
+- Unknown keys are refused.
+- **`id` must not end in `_` + digits** (`kind_2` is reserved for a second machine of a kind).
+
+Files:
+- One item TOML per `[[item]]`, plus its `.mesh`, an optional `rig.toml`, and an optional `<item id>.jpg` (420×420) for the station and Workshop picture.
+- Scripts are plain `.luau` files in the mod folder.
+- Sounds are `.wav`, **16-bit PCM**, with names of 5 to 64 bytes (X).
+
+Publishing:
+- **`workshop.toml`** is written by the game at publish (`item = <workshop id>`, `version`, `hash`). It links the folder to its Workshop item.
+  - To update, empty the folder **except `workshop.toml`**, copy the new files in, raise `version` above the published one, then press UPDATE WORKSHOP.
+  - Deleting the folder and publishing again creates a duplicate item.
+- **Branches and previews (X):**
+  - Updating a mod from a test branch (staging, playtest) also sends it to players on the default branch, and it breaks for them if it uses features their build lacks.
+  - Use **Publish preview** instead. It creates a separate Workshop item that only players on that build or newer can use; on older builds it stays inactive.
+  - The game writes `needs_build` into `mod.toml` for a preview. Remove it before a normal publish.
+- Log success lines: `mod: loaded '<id>'` and `station: lists mod item '<id>' as a vehicle` (or `as a trailer`) (G).
 
 ## Sections an item reads (X)
 
-`name, [scripts], [tune], [model], [[body]], [[joint]], [[plane]], [[ram]], [[steer]], [[roll_spring]], [[track_pair]], [wheels], [[axle]], [[bogie]], [[seat]], [[passenger_seat]], [winch], [deck], [bracket], [coupler], [hooks], [s_pins], [drawbar], [bucket], [catch], [[control]], [[filter]], [[engine]], [[pump]], [[hydrostatic_drive]], [[wheel_drive]], [[road_drive]], [[grade_hold]], [[hitch]], [[container]], [[tailgate]], [[recovery]], [rings], [[lamp]], [wipers], [exhaust], [warning_light], [[tell_tale]], [[hose]], [hose_look], [[key_fob]], [[driver]], [[screen]], [[light_bar]], [[engine_voice]], [[pump_voice]], [[track_voice]], [[klonk]], [[horn]], [[bed_voice]], [[jolt_voice]], [[drive_voice]], [[ram_voice]]`
+`name, [scripts], [tune], [model], [[body]], [[joint]], [[plane]], [[ram]], [[steer]], [[roll_spring]], [[track_pair]], [wheels], [[axle]], [[bogie]], [[seat]], [[passenger_seat]], [winch], [deck], [bracket], [coupler], [hooks], [s_pins], [tow_eye], [bucket], [catch], [[control]], [[panel]], [[filter]], [[engine]], [[pump]], [[hydrostatic_drive]], [[wheel_drive]], [[road_drive]], [[grade_hold]], [[hitch]], [[container]], [[belt]], [[intake]], [[shaker]], [[jaw]], [[value]], [[tailgate]], [[recovery]], [rings], [[lamp]], [wipers], [exhaust], [warning_light], [[tell_tale]], [[hose]], [hose_look], [[key_fob]], [[driver]], [[screen]], [[light_bar]], [[engine_voice]], [[pump_voice]], [[track_voice]], [[klonk]], [[horn]], [[bed_voice]], [[jolt_voice]], [[drive_voice]], [[ram_voice]], [[loop_voice]]`
 
-To list every diagnostic yourself, use the strings command in [stock data](stock-data.md#exe-strings).
+An unknown key anywhere is refused with the list of accepted keys. To list every diagnostic yourself, use the strings command in [stock data](stock-data.md#exe-strings).
 
 ## Luau scripts (X)
 
-- `[scripts]` names up to three files: `step` (runs where the machine is simulated: `step(dt)`), `render` (runs on every game that shows it: `render(dt)`), and `cab` (runs only when the eye is in its cab: `cab(dt, fresh)`). An attachment has no seat, so it has no cab script.
-- `[tune]` holds named numbers a script reads as `tune.<name>`.
-- API names seen: `machine.grade/ram/lamp/beacon/brake_share/occupied/pressed/stalled/toast/spec/toml/track_speed/hands/lever/chains/chain_pull`, `Ram:ask/command/float`, `Part:turn/roll`, `Body:asleep/contacts/touching`, `Voice:hit/land/load/wiggle`, `cab.fov_deg/look_deg/pitch_deg`.
-- A joint axis marked `set = true` needs a step script, because only the script moves it.
+- `[scripts]` names up to three files:
+  - `step`: runs where the machine is simulated, as `step(dt)` plus `start(how)`;
+  - `render`: runs on every game that shows the machine, as `render(dt)`;
+  - `cab`: runs only when the eye is in the cab, as `cab(dt, fresh)`.
+  - An attachment has no seat, so it has no cab script.
+- `[tune]` holds named numbers, read as `tune.<name>`.
+- API names seen:
+  - `machine.*`: grade, ram, lamp, beacon, brake_share, occupied, pressed, stalled, toast, spec, toml, track_speed, hands, lever, chains, chain_pull, belt, latch, worked, joint_load, release;
+  - `Ram:ask/command/float`; `Part:turn/roll`; `Body:asleep/contacts/touching/bears/carry`;
+  - `Voice:hit/land/load/wiggle/play`; `Belt:run`; `Intake:run`; `Shaker:run`; `Jaw:run`; `Value:set`;
+  - `cab.fov_deg/look_deg/pitch_deg`.
+- A joint axis with `set = true`, and every `[[belt]]`, `[[intake]]`, `[[shaker]]`, `[[jaw]]` and `[[value]]`, needs a step script; nothing else moves them.
 - The sandbox has no file access (G).
 
-## Load limits (G unless marked)
+## Field ranges (G, measured with one test mod per field)
 
-| Field | Accepted |
+| Section | Field: range |
 |---|---|
-| `[wheels] tyre_pressure` | 10..2000 |
-| `[[axle]] track` | above 0.2 up to 10 (0.2 refused, 0.21 accepted) |
-| `[[wheel_drive]] rimpull` | 1000..2e6 |
-| `[[ram]] force` / `damping` | 1..1e7 / 0..10 |
-| `[[engine_voice]] cylinders` | 1..8 (a synth voice works without samples) |
-| articulation `[[joint]]` | exactly 2 axes. For a steering head, add a tiny roll axis of ±1°. |
-| `[[bogie]]` | needs `pitch_max_deg` and a rate; exactly 2 axle lines; `roll_spring` only on the first axle line |
-| coordinates | within ±20 m. Extra collision boxes sit above the first box's bottom and its nose chamfer. |
-| mesh file | ≤16 MiB |
-| `[[light_bar]]` | ≤16 per machine (X) |
-| `[[lamp]]` | only the first 64 hold a steady reversing light (X) |
-| `[[drive]]` range | (0, 1] (X) |
-| `[[tracks]]` | width ≥ one cell; at least one lane (X) |
-| `[wheels] rim_radius` | below `radius`: the tyre's give runs from tread to rim (X) |
+| `[wheels]` | radius 0.05..3 · width 0.05..3 · mass 1..10000 · suspension_min/max 0..2 (min ≤ max) · suspension_freq 0.1..20 · suspension_damping 0..5 · tyre_freq 0.1..20 · tyre_damping 0..5 · ride_damping 0..2 · rim_radius 0.01..3 (under radius) · friction 0.1..3 · longitudinal/lateral_friction 0.1..5 · wear whole 0..7 · tyre_pressure 10..2000 · shear_gain 0.1..10 · slide_shear 0..10 · rolling_resistance 0..0.3 · compact_depth 0.02..2 · brake_torque 1..1e6 (**towed items only**) |
+| `[[axle]]` | y, z −20..20 · track above 0.2, up to 10 |
+| `[[body]]` | mass 5..100000 · roll_mass 5..100000 · friction 0..2 · grip_friction 0..20 · damping `{ linear 0..2, angular 0..2 }` · center_of_mass −20..20 · inertia_box halves 0.01..20 |
+| `[[joint]]` hinge | min_deg/max_deg −360..360, at most 350° apart (or `turns = true`) · start_deg within [min, max] · no hz/damping keys |
+| `[[joint]]` articulation | exactly 2 axes; axis hz 0.1..100, damping 0..10 |
+| `[[seat]]` | fov_deg 20..120 · spring hz 0.1..20, damping 0..5, travel 0..0.5 |
+| `[[engine]]` | start_s 0..5 · idle_rpm 300..5000 · rated_rpm 500..10000 · power 1000..2e6 W |
+| `[[wheel_drive]]` | rimpull 1000..2e6 · rise_s 0..5 · brake_rise_s 0..5 · climb_boost 0..10 · top_speed 0.1..60 m/s · engine_brake 0..1 · engine_drag 0..2e6 · engine_drag_speed 0.01..20 · engine_drag_downshift 0.01..1 · shuttle_brake 0..1 · stall_rpm 0..10000 · differential_ratio 0.1..200 |
+| `[[steer]]` | torque 1..1e8 · rate_deg 0.1..360 |
+| `[[ram]]` | force 1..1e7 · damping 0..10 · rate_deg 0.1..360 · lever 0.01..20 · inertia 0.01..1e7 · rise_s 0..5 · float_relief 1..1e7 · grip_hold_deg 0..20 · hung_reach 0..20 |
+| `[[pump]]` | relief_load 0..10 · power 1..1e8 · swash_s 0..5 |
+| `[[engine_voice]]` | gain 0..20 · load_lift 0..1 · cab_fan 0..10 · cylinders whole 1..8 · strokes 2 or 4 · pipe_m, muffler_m, stack_m 0.05..20 · muffler_area 0..100 · packing_hz, outlet_hz 10..24000 · knock 0..20 |
+| `[[bogie]]` | pitch_max_deg 0..60 · rate 0.01..10 |
+| `[hooks]` | ear_x 0.01..5 · seat_radius 0.005..1 |
+| `[tow_eye]` | reach, reach_y 0.01..2 · draw_rate 0.01..5 · yaw/pitch/roll_max_deg 1..89 |
 
-Accepted values seen: ram inertia 80000; solver velocity_steps 120 and position_steps 30.
+Pairing rules (G):
+- `[[ram]]` takes `relief` or `force`, not both.
+- `float_damping` needs `float_carry`.
+- `own_flow` is true or false.
+- An `[[engine]]` has a seat or a run signal, not both. With no drive it states no `power` (X).
+
+**Counts per item (G):**
+
+| row | most |
+|---|---|
+| boxes per body | 64 |
+| `[[recovery]]` | 16 |
+| `[[lamp]]` | 64 |
+| `[[light_bar]]` | 16 |
+| `[[control]]` on a channel | 32 |
+| `[[seat]]` | **1** |
+| `[[passenger_seat]]` | 32 |
+| `[[hitch]]` | 1 (X) |
+| `[[jaw]]` | 1 (X) |
+
+**Space:** coordinates stay within ±20 m. A shape more than 100 m from its body's origin is refused (X). The mesh file is at most 16 MiB.
 
 ## Wheels, rig and mesh
 
-- Wheels are numbered by `[[axle]]` order, **right (−x) wheel first**. `rig.toml` maps a mesh part to each wheel with `[[road_wheel]] part = "...", wheel = n`. An unmapped wheel is invisible, and that is how a hidden outrigger wheel works.
-- A wheel part's pivot must equal the physical hub position. The geometry may sit off it along the axle.
-- Mesh pipeline: model in Blender, export an OBJ in game axes (+x left, +y up, +z forward; the Blender export uses `forward_axis="NEGATIVE_Z", up_axis="Y"`), convert with `dt_mesh.py obj <obj> <mesh> --pivot "part=x,y,z"`, then validate.
-- `[model] axes` may instead name the model's +x/+y/+z as forward, back, left, right, up or down. They must form a right-handed turn, not a mirror (X).
-- Body shapes: `box`, `profile` (up to 17 [height, depth] points, extruded along x by width), and `hopper`. `hull = true` makes the body rest on soil as a solid (G).
+- Wheels are numbered by `[[axle]]` order, **right (−x) wheel first**. `rig.toml` maps a mesh part to each wheel with `[[road_wheel]] part = "...", wheel = n`. An unmapped wheel is invisible, which is how a hidden outrigger wheel works.
+- A wheel part's pivot must equal the physical hub. The geometry may sit off it along the axle.
+- Mesh pipeline: model in Blender, export an OBJ in game axes (+x left, +y up, +z forward; Blender export with `forward_axis="NEGATIVE_Z", up_axis="Y"`), convert to `.mesh`, then validate.
+- `[model] axes` may instead name the model's +x/+y/+z as forward, back, left, right, up or down, as a right-handed turn (X).
+- Body shapes: `box`, `profile` (up to 17 [height, depth] points, extruded along x), and `hopper`. `hull = true` makes the body rest on soil as a solid (G).
 
 ## Two-wheelers
 
-Stock `dirtbike.toml` (and `snowmobile.toml`) is a dedicated `[dirtbike]` table driven by the game's own balance and rider code (lean, tip, endo, dab and kick-start). A mod item cannot use it (S, G). A mod "bicycle" must stand on hidden outrigger wheels: a track ≥0.21 with only one wheel of each axle drawn. It rides like a narrow quad.
+Stock `dirtbike.toml` and `snowmobile.toml` are dedicated tables driven by the game's own balance and rider code; a mod item cannot use them (S, G). A mod bicycle must stand on hidden outrigger wheels (a track ≥0.21 with one wheel of each axle drawn), so it rides like a narrow quad.
 
 ## Placement limits of mod items (G)
 
-- A mod item appears on the station only as a `[hooks]` attachment (it needs `bar` in `[hooks]`), or as a vehicle. Site recipes and the editor cannot place mod items.
-- **One of each mod item per site** ("yours is on the site already"). Ship repeated pieces under different ids.
-- Water-passing pipes are hard-coded to stock `pipe` / `pipe_small`. A mod item cannot carry water.
+- A mod item appears on the station as a vehicle, a trailer, or a `[hooks]` attachment (which needs `bar`). Site recipes and the editor cannot place mod items.
+- **One of each mod item per site.** Ship repeated pieces under different ids.
+- Water-passing pipes are hard-coded to stock `pipe` / `pipe_small`.
 - `[[recovery]] drawn = false` hides the ring, but chains still hook to it.
 
-## Trailers and hitches (staging, X then partly G)
+## Trailers: `[tow_eye]` (staging3, G)
 
-- An item with `[drawbar]` is a trailer. It may carry only name, `[model]`, `[[body]]`, `[[joint]]`, `[[ram]]`, `[[container]]`, `[wheels]`, `[[axle]]`, `[[bogie]]` and `[[recovery]]`. It has no seat; it is worked from the tow vehicle.
-- `[drawbar]` keys: eye, reach, reach_y, draw_rate, yaw/pitch/roll_max_deg, drawbar_half/at, jack_half/at, leg_travel, leg_rate, brake_torque, outlets, leg_part.
-  - Its frame origin is on the ground under the middle of the single axle line.
-  - The root body states no center_of_mass, and the eye and jack stand ahead of the axle.
-- Drawbar kinds: `trailer`, `bale_trailer`, `forward_station`, `wheeled_crusher`, `screener` (S: `machines/trailers.toml`).
-  - A tow vehicle's `[[hitch]]` sets name, body, at, ask_reach, keep_reach, couple, unseated, brake, outlet and `takes = [kinds]`.
-  - One hitch per machine, and the machine needs a seat.
-- Stock reference: `tipping_trailer.toml` has a frame of 1300 kg, an eye at z 4.05, a bed of 700 kg that tips 50° at 3.5°/s with 250 kN·m of torque, and a six-stage ram.
+**`[drawbar]` was removed in 8bc760ee0dcf.** Old trailer mods are refused ("[drawbar] was replaced by [tow_eye]") until they are converted.
+
+A trailer:
+- has no `[[seat]]`, because the tow vehicle simulates it while coupled;
+- has no `[[track_pair]]`;
+- stands on **one axle line**: one `[[axle]]` or a `[[bogie]]` of two, with no oscillating or strut mount;
+- has its frame origin on the ground under the middle of that line, with hubs at tyre radius within 1 mm, and the eye ahead of it;
+- puts `brake_torque` in `[wheels]`.
+
+The eye height must suit the tow vehicle's pin (X):
+- the **truck's pin is at 0.57 m**;
+- the **hauler's and large loader's pins are at 1.0 m**;
+- otherwise the game reports "hitch eye too high/low for the pin".
+
+Stock machines with a pin (`[tow]` in their files): truck, hauler, large_loader, dozer, compactor, bandvagn.
+
+Tested template (loads and is listed "as a trailer"):
+
+```toml
+[tow_eye]
+eye = [0, 0.6, 12.82]   # ahead of the axle line, at the tow pin's height
+reach = 0.5             # 0.01..2
+reach_y = 0.3           # 0.01..2
+draw_rate = 0.5         # 0.01..5
+yaw_max_deg = 80        # 1..89
+pitch_max_deg = 15
+roll_max_deg = 10
+like = "trailer"        # trailer, bale_trailer, forward_station, wheeled_crusher, screener
+jack = "jack_slide"     # optional: names the jack's SLIDER JOINT, not its body
+
+[[body]]                # the jack's foot
+name = "jack"
+mass = 50
+center_of_mass = [0, 0.3, 10.53]
+shape = [{ box = [0.7, 0.05, 0.2], at = [0, 0.05, 10.53] }]
+
+[[joint]]
+name = "jack_slide"
+kind = "slider"
+parent = "frame"        # the root, which the eye is on
+child = "jack"
+at = [0, 0.5, 10.53]
+axis = [0, -1, 0]       # must point straight down
+min = 0                 # 0 = wound up
+max = 0.5               # travel down, in metres
+
+[[ram]]
+name = "jack_ram"
+joint = "jack_slide"
+pump = "hand"           # hand: a screw on a closed column. No force, valve, float or brake.
+ask = "jack.value"
+rate = 0.1              # required for a hand ram
+
+[[control]]
+name = "jack"
+kind = "axis"
+label = "Jack"
+ends = ["up", "down"]
+
+[[panel]]               # where a player on foot works the trailer
+name = "jack_panel"
+body = "frame"
+at = [-1.3, 1.0, 10.2]
+controls = ["jack"]     # the walker's jack keys work one held control per panel for now
+
+[wheels]
+# … tyres as usual, plus:
+brake_torque = 20000    # 1..1e6
+```
+
+Other trailer rules (X):
+- `pump = "outlets"` feeds **one** ram (hinge or slider) from the tow vehicle's rear outlets, worked by its driver's lever. An outlets ram states no `ask`, and it needs `[tow_eye]`.
+- `[[panel]]` fields: name, at, body, reach, reach_up, controls, lead. A towed item's controls work **only** from its panels.
+- `[[value]]` rows add `needs` / `prompts` conditions (`<unit>.<output>` or `not <unit>.<output>`) that say what a walker may work at a panel and what the caption shows.
+- A tow vehicle's `[[hitch]]` sets name, body, at, ask_reach, keep_reach, couple, brake, unseated (`"whole"` or `"brake"`), outlet and `takes` (kinds). It gets **one hitch**, needs a seat, and has no `[coupler]` beside it.
+- Stock reference: `tipping_trailer.toml` has a 1300 kg frame, a 700 kg bed that tips 50° at 3.5°/s with 250 kN·m, and a six-stage ram.
+
+## Conveyors and plants (staging3, X, untested)
+
+- `[[belt]]` (name, body, loop, speed, area, rider_lift, hood {front, foot}, drop): its loop is a `[loop]` of the rig, with at least 3 segments and "plain", "idler", "return", "drive" and "bend" supports.
+- `[[intake]]` (name, body, at, half, rate, onto, crush, take_depth) lays material onto a belt.
+- `[[shaker]]` (name, body, at, half, rim, hop_mps, hop_s, hop_spin, hop_in, also, metal) is a screen deck.
+- `[[jaw]]` (one per machine: onto, at, half, reach, lift, chamber, fit, whole_m3, break_s, rate_lps, yield, draw, fixed/swing top and foot, stroke_s) is a crusher.
+- All four are run from the step script.
