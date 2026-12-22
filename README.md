@@ -8,11 +8,22 @@ Unofficial and community-made. Not affiliated with the developers of Dirt Town.
 
 | Skill | What it knows | Version |
 |---|---|---|
-| [dirt-town-mapmaking](skills/dirt-town-mapmaking/) | Site format, recipe tools, natural-looking terrain, water, roads, missions, Workshop mods (format 2, Luau scripts, measured field ranges, tow_eye trailers), stock materials and prices | 1.2.0 |
+| [dirt-town-mapmaking](skills/dirt-town-mapmaking/) | Site format, recipe tools, natural-looking terrain, water, roads, missions, Workshop mods (format 2, Luau scripts, measured field ranges, tow_eye trailers, a mod checker), stock materials and prices | 1.3.0 |
 
 ## Download
 
 Get the ready-to-install `.zip` from **[Releases](https://github.com/beaugabou48-ux/dirt-town-skills/releases)**, then follow [INSTALL.md](skills/dirt-town-mapmaking/INSTALL.md).
+
+## Check a mod before starting the game
+
+The game reads mods only at startup and stops at a mod's first error. [`check_mod.py`](skills/dirt-town-mapmaking/scripts/check_mod.py) lists every error at once, with the same ranges the game uses:
+
+```
+python check_mod.py "%APPDATA%\Dirt Town\<steam id>\mods\my_mod"
+python check_mod.py --all "%APPDATA%\Dirt Town\<steam id>\mods"
+```
+
+It needs Python 3.11 or newer and nothing else. It was tested against 254 test mods the game refused or loaded, and against 20 published mods; it agreed with the game on all of them. The game's log stays the final word.
 
 ## Share your own skill
 

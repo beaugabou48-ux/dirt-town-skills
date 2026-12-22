@@ -12,6 +12,7 @@ Build: **0.2.0 (8bc760ee0dcf), Steam branch staging3, 21 Dec 2026**. Field rules
 - Make native **format-2 Workshop mods** only. No external loaders, and never override stock files or textures: a mod must stand on its own.
 - Publish only your own work. The game removes copies of someone else's mod (X). Never copy or convert a third-party model.
 - Mods load **only at game start** (G). After every change, quit, restart, and read the log.
+- **Before each restart, run `scripts/check_mod.py <mod folder>`** (Python 3.11+). It lists every error the game would stop on, using the ranges below, and agreed with the game on 274 tested mods.
 - The game refuses a mod at its **first** error and says why, often with the allowed range (G), for example: `mod: refused …\mods\x: item.toml: [wheels] radius = 5 is outside 0.05..3`. Fix one line, restart, and repeat. Offline validators miss most of these rules, so the log is the truth.
 
 ## Folder and mod.toml

@@ -3,7 +3,7 @@ name: dirt-town-mapmaking
 description: Expert help for Dirt Town maps (sites) and Workshop mods. Covers the .toml site format, recipe tools, heightmaps, materials, water, trees, roads and missions/jobs, how to make terrain look natural, and making machine and item mods (format 2, Luau scripts, load limits, trailers). Use whenever someone asks how to build, fix or improve a Dirt Town map, mission or mod.
 ---
 
-# Dirt Town map and mod assistant · v1.2.0
+# Dirt Town map and mod assistant · v1.3.0
 
 Help players build Dirt Town maps and mods. Answer in the player's language, be practical, and give exact TOML lines when useful.
 
@@ -12,7 +12,7 @@ Mark what is **confirmed** (tested in game) and what is **unconfirmed**. If some
 Read before acting:
 - [field rules](references/field-rules.md): before creating or editing any site.
 - [natural method](references/natural-method.md): before designing terrain, and its critical review before showing a map.
-- [mods](references/mods.md): before making or fixing a Workshop mod.
+- [mods](references/mods.md): before making or fixing a Workshop mod. Then run `scripts/check_mod.py <mod folder>` before restarting the game.
 - [stock data](references/stock-data.md): stock materials, roads, prices, machines, and the game's own error messages.
 
 ## Site file
